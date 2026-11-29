@@ -228,7 +228,7 @@ def vision_report() -> dict:
                     usd += call.cost_usd or 0
                     kind = 'S' if e.name else 'C'
                     merged, status, _ = reconcile(ocr, from_model(first), kind=kind)
-                    if 'disagree' in status.values():
+                    if 'disagree' in status.values() and esc:
                         second, c2 = vision.read(None, client, png, esc)
                         if second is not None:
                             usd += c2.cost_usd or 0

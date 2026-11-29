@@ -78,8 +78,8 @@ Product rules (non-negotiable):
   (73 of 77 bar errors); RapidOCR measured worse (8 vs 35). The vision pass (M3 PR 2) is meant to close the gap.
 - `app/pipeline/vision.py` + `reconcile.py` — vision pass (M3, D5): elevations whose OCR reading is under
   `VISION_BELOW_CONFIDENCE` are cropped (600 dpi, all strokes) and read by `VISION_MODEL` (Sonnet 5.5) via
-  `client.messages.parse` into `ElevationReading`; refusals, errors and fields that disagree go to
-  `VISION_ESCALATE_MODEL` (Opus 5.5). Reconcile per field: agree / model_only / ocr_only / resolved / disagree /
+  `client.messages.parse` into `ElevationReading`. Sonnet only (Jash, Nov 2026): `VISION_ESCALATE_MODEL` is unset, so
+  disagreements go straight to Review; set it (e.g. Opus 5.5) to send refusals and disagreements to a tie-break model. Reconcile per field: agree / model_only / ocr_only / resolved / disagree /
   missing — all readings and statuses kept on the spec and shown in the sheet viewer; never picked silently.
   `model_calls` caches by (crop sha, model, `PROMPT_VERSION`) with tokens, cost, latency; an elevation tried once is
   not sent again (failures too). **Off unless `VISION_ENABLED=true` and an Anthropic key are set** — it sends drawing
@@ -87,16 +87,16 @@ Product rules (non-negotiable):
   `golden_report --vision-replay` and CI replay them, never calling the API. Crops are 600 dpi (at 300 the stirrup
   notes were ~12 px and 8 read as 6), long side capped at 1,568 px, 24 pt margin past the box (support brackets); the
   model names fields it is `unsure` of (prompt `elev-v2`) and those count as not read, not "none drawn". Recorded
-  Nov 2026 (`record_vision --send-crops`, then `--escalate` for the tie-breaks; $1.46 for 55 + 20 calls): on the 52
+  Nov 2026 (`record_vision --send-crops`; $1.61 incl. 22 Opus tie-breaks since dropped, 59 Sonnet answers kept): on the 52
   elevations sent, 320 of 405 fields right vs 275 OCR alone, 8 wrong where both readers agree, 179 left for Review;
   fully right 20 of 115 (16 OCR). Roles follow the spec's kind (`reconcile.for_kind`): every pilot span has top and
   bottom through bars and every cantilever top main and bottom through (none top through), so an empty reading of a
   required role is "not read" — a cantilever part's top bars are often called out only on the span's elevation
   (B88-cant) — and a cantilever's top bars are top main. The 8 left (`golden_report` lists them): B4 (workbook),
   B49 (two depths, workbook averages), HB1/HB29 (hidden beams the workbook counts as cantilevers: set the kind in
-  Review), B67 (the cantilever's top bar read as the span's extra top), B21, B30. The Opus tie-break changed nothing on the pilot (373 vs 374 fields). B4's middle stirrups are
+  Review), B67 (the cantilever's top bar read as the span's extra top), B21, B30. The Opus tie-break changed nothing on the pilot (373 vs 374 fields), hence Sonnet only. B4's middle stirrups are
   drawn 8" (both readers); the workbook has 6". CI's Tesseract (Ubuntu, 5.3) reads a few elevations differently from the Mac's (5.5), so it
-  sends B32/B43/B56/B81 and escalates B35/B67 too; those were recorded with `record_vision --only`. Replay matches by
+  sends B32/B43/B56/B81 too; those were recorded with `record_vision --only`. Replay matches by
   crop hash, else by sheet + elevation (Linux renders different PNG bytes).
 - Engine from the drawings (M3): `inputs_builder.beams_from_drawings` builds `beams[]` from layout members (clear span)
   + schedule specs (size, kind, stirrups, bars) when a floor has members; **every member and spec used must be checked

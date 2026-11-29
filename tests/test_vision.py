@@ -123,7 +123,9 @@ def test_replay_client_and_recorder_guard(tmp_path):
 
 
 @needs_tesseract
-def test_vision_stage_with_a_perfect_model(client, session, proj, floors, storage, queued):  # noqa: F811
+def test_vision_stage_with_a_perfect_model(client, session, proj, floors, storage, queued, monkeypatch):  # noqa: F811
+    assert get_settings().vision_escalate_model is None                # off by default (Sonnet only)
+    monkeypatch.setattr(get_settings(), 'vision_escalate_model', 'claude-opus-5-5')     # the tie-break path, still kept
     sign_in(client, 'new@example.com')
     post(client, ('s1.pdf', SCHED1))
     sheet = list(run_all(session, storage, queued).values())[0]

@@ -58,6 +58,9 @@ def main(argv=None):
         print('No Anthropic key in ANTHROPIC_API_KEY (or ANTHROPIC_AUTH_TOKEN).')
         return 2
     first_model = get_settings().vision_model
+    if a.escalate and not get_settings().vision_escalate_model:
+        print('No escalation model set (VISION_ESCALATE_MODEL); nothing to record.')
+        return 2
     model = get_settings().vision_escalate_model if a.escalate else (a.model or first_model)
     client = vision.default_client()
     vision.FIXTURES.mkdir(parents=True, exist_ok=True)

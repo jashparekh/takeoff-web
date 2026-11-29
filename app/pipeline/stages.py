@@ -509,17 +509,17 @@ def vision(db: Session, storage: Storage, sheet_id, *, final: bool = True, clien
                 first, c1 = vis.read(db, client, png, st.vision_model, project_id=s.project_id, spec_id=spec.id)
                 calls += not c1.cached
                 second = None
-                if first is None:                    # refused or failed: try the escalation model once
+                if first is None and st.vision_escalate_model:   # refused or failed: try the escalation model once
                     second, c2 = vis.read(db, client, png, st.vision_escalate_model, project_id=s.project_id,
                                           spec_id=spec.id)
                     calls += not c2.cached
-                    if second is None:
-                        spec.notes = ((spec.notes or '') + ' The vision model could not read this elevation.').strip()
-                        spec.readings = dict(spec.readings or {}, tried=vis.PROMPT_VERSION)
-                        continue
                     first, second = second, None
+                if first is None:
+                    spec.notes = ((spec.notes or '') + ' The vision model could not read this elevation.').strip()
+                    spec.readings = dict(spec.readings or {}, tried=vis.PROMPT_VERSION)
+                    continue
                 merged, status, conf = rec.reconcile(ocr, rec.from_model(first), kind=spec.kind)
-                if 'disagree' in status.values():
+                if 'disagree' in status.values() and st.vision_escalate_model:
                     second, c3 = vis.read(db, client, png, st.vision_escalate_model, project_id=s.project_id,
                                           spec_id=spec.id)
                     calls += not c3.cached
