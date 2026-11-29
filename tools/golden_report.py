@@ -221,6 +221,7 @@ def vision_report() -> dict:
             merged = ocr
             if confidence(e) < get_settings().vision_below_confidence:
                 png = vision.crop_from(img, dpi, list(e.box))
+                client.expect(f.name, n)
                 first, call = vision.read(None, client, png, model)
                 if first is not None:
                     replayed += 1

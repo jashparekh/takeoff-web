@@ -192,3 +192,16 @@ def test_roles_follow_the_beams_kind():
     assert moved['Top main'] == ((3, 12),) and moved['Top through'] == ()
     assert for_kind(dict(m, **{'Top main': ((2, 16),)}), 'S')['Top through'] == ((2, 16),)
     assert for_kind(m, None) == m
+
+
+def test_replay_falls_back_to_the_elevation_name():
+    """Linux CI renders the same crop to different PNG bytes than the Mac it was recorded on: replay by sheet and
+    elevation when the hash misses."""
+    rec = json.loads(next(vision.FIXTURES.glob(f'*-{vision.PROMPT_VERSION}.json')).read_text())
+    other = base64.standard_b64encode(b'not the recorded crop').decode()
+    msg = [dict(content=[dict(type='image', source=dict(data=other))])]
+    c = vision.ReplayClient()
+    with pytest.raises(vision.ReplayMiss):
+        c.parse(model=rec['model'], messages=msg)
+    c.expect(rec['sheet'], rec['elevation'])
+    assert c.parse(model=rec['model'], messages=msg).usage.input_tokens == rec['input_tokens']

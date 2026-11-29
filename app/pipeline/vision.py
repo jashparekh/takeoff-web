@@ -203,11 +203,22 @@ class ReplayMiss(Exception):
 
 
 class ReplayClient:
-    """Serves answers recorded by `tools/record_vision.py`, looked up by the crop's hash. A crop with no recording
-    raises ReplayMiss (recorded as an error, like a failed call)."""
+    """Serves answers recorded by `tools/record_vision.py`, looked up by the crop's hash, else by the elevation named
+    with `expect(sheet, elevation)`: the same crop renders to slightly different PNG bytes on Linux CI than on the Mac
+    it was recorded on. A crop with no recording raises ReplayMiss (recorded as an error, like a failed call)."""
     def __init__(self, folder=None):
+        import json
         self.folder = folder or FIXTURES
         self.messages = self
+        self.hint = None
+        self.by_name = {}
+        for f in self.folder.glob('*.json'):
+            r = json.loads(f.read_text())
+            if r.get('sheet') and r.get('elevation'):
+                self.by_name[(r['sheet'], r['elevation'], r['model'], r.get('prompt_version'))] = f
+
+    def expect(self, sheet: str, elevation: str | None) -> None:
+        self.hint = (sheet, elevation)
 
     def parse(self, *, model, messages, **_):
         import base64
@@ -216,6 +227,8 @@ class ReplayClient:
         img = next(b for b in messages[0]['content'] if b['type'] == 'image')
         sha = hashlib.sha256(base64.standard_b64decode(img['source']['data'])).hexdigest()
         f = self.folder / fixture_path(sha, model).name
+        if not f.exists() and self.hint:
+            f = self.by_name.get((*self.hint, model, PROMPT_VERSION), f)
         if not f.exists():
             raise ReplayMiss(f'no recording for crop {sha[:12]} on {model}')
         rec = json.loads(f.read_text())
