@@ -174,6 +174,7 @@ class BarIn(BaseModel):
     nos: int = Field(ge=1, le=30)
     dia: int = Field(ge=6, le=40)
     extra_top_in: float | None = Field(None, gt=0, le=600)
+    support: Literal['conti', 'end'] | None = None     # extra top bars from a tabular schedule (Building 2)
 
 
 class SpecPatch(BaseModel):
@@ -209,12 +210,12 @@ def change_spec(p: Editor, spec_id: str, req: SpecPatch, user: CurrentUser, db: 
             setattr(b, f, getattr(req, f))
             edited = True
     if 'bars' in sent and req.bars is not None:
-        key = lambda x: (x.role, x.nos, x.dia, x.extra_top_in or 0)          # noqa: E731 (None = no length drawn)
+        key = lambda x: (x.role, x.nos, x.dia, x.extra_top_in or 0, x.support or '')   # noqa: E731 (None = no length drawn)
         old = sorted(map(key, b.bars))
         new = sorted(map(key, req.bars))
         if old != new:
             record('bars', old, new)
-            b.bars = [Bar(role=x.role, nos=x.nos, dia=x.dia, extra_top_in=x.extra_top_in, sort=i)
+            b.bars = [Bar(role=x.role, nos=x.nos, dia=x.dia, extra_top_in=x.extra_top_in, support=x.support, sort=i)
                       for i, x in enumerate(req.bars)]
             edited = True
     if edited:
@@ -258,7 +259,7 @@ def add_spec(p: Editor, sheet_id: str, req: SpecNew, user: CurrentUser, db: Db, 
                  kind=req.kind or ('C' if '-cant' in req.name else 'S'), b_in=req.b_in, D_in=req.D_in, stirrup_dia=req.stirrup_dia,
                  stirrup_end_in=req.stirrup_end_in, stirrup_mid_in=req.stirrup_mid_in, box=req.box, tokens=[],
                  source='person', confidence=1, status='added')
-    b.bars = [Bar(role=x.role, nos=x.nos, dia=x.dia, extra_top_in=x.extra_top_in, sort=i) for i, x in enumerate(req.bars)]
+    b.bars = [Bar(role=x.role, nos=x.nos, dia=x.dia, extra_top_in=x.extra_top_in, support=x.support, sort=i) for i, x in enumerate(req.bars)]
     db.add(b)
     db.flush()
     db.add(Correction(project_id=p.id, sheet_id=s.id, field=f'spec:{req.name}:added', user_id=user.id, new_value=req.name))

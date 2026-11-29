@@ -369,9 +369,13 @@ class Bar(Base):
     nos: Mapped[int] = mapped_column(Integer)
     dia: Mapped[int] = mapped_column(Integer)
     extra_top_in: Mapped[float | None] = mapped_column(Float)
+    # Extra top bars a tabular schedule (Building 2) gives by support: over an interior support ('conti') or at an
+    # end support ('end'); the engine takes their lengths from that, not from a drawn length.
+    support: Mapped[str | None] = mapped_column(String(8))
     sort: Mapped[int] = mapped_column(Integer, default=0)
     __table_args__ = (CheckConstraint(f"role IN {BAR_ROLES}", name='role_valid'),
-                      CheckConstraint('nos >= 1 AND dia > 0', name='bar_positive'))
+                      CheckConstraint('nos >= 1 AND dia > 0', name='bar_positive'),
+                      CheckConstraint("support IS NULL OR support IN ('conti', 'end')", name='support_valid'))
 
 
 class ModelCall(Base):

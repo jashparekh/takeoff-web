@@ -8,6 +8,7 @@ beam schedules (M3). Then slab by sheet type (M5).
 """
 from __future__ import annotations
 import hashlib
+from types import SimpleNamespace
 import logging
 import tempfile
 from contextlib import contextmanager
@@ -30,12 +31,13 @@ from . import layout as lay
 from . import reconcile as rec
 from . import vision as vis
 from . import schedule as sch
+from . import schedule_table as tab
 from . import slab as slb
 from . import ocr, pdf
 
 CLASSIFY_VERSION = 2             # bump when the title-block reader changes, so sheets are read again
 CALIBRATE_VERSION = 1
-SCHEDULE_VERSION = 1
+SCHEDULE_VERSION = 2              # 2: tabular schedules (Building 2), also on beam layout sheets
 SLAB_VERSION = 2                 # 2: top-slab sheets (bars over beams)
 LAYOUT_VERSION = 8               # 2: cantilevers and slab outline; 3: clear spans; 4: drawn dimensions; 5: spans through crossings; 6: settled label names; 7: schedule settles cantilevers; 8: hairline drawings (all lines width 0)
 
@@ -432,23 +434,38 @@ def slab_top(db: Session, storage: Storage, s: Sheet, *, final: bool = True) -> 
 
 
 def schedule(db: Session, storage: Storage, sheet_id, *, final: bool = True) -> None:
-    """Read a beam schedule sheet into `beam_specs` + `bars` (OCR reading; see schedule.py). Specs a person decided
-    on are kept; elevations already read on another sheet of the project are kept as duplicates and raise one
-    Issue, so the beam is counted once."""
+    """Read a beam schedule into `beam_specs` + `bars`: elevations on a schedule sheet (schedule.py), or a schedule
+    drawn as a table (schedule_table.py), which Structnik puts on the beam layout sheet itself. Specs a person decided
+    on are kept; beams already read on another sheet of the project are kept as duplicates and raise one Issue, so
+    the beam is counted once. A layout sheet with no beam table is left as it is."""
     s = db.get(Sheet, sheet_id)
-    if s is None or s.sheet_type != 'beam_schedule':
+    if s is None or s.sheet_type not in ('beam_schedule', 'beam_layout'):
         return
+    if s.sheet_type == 'beam_layout' and s.layout_version != LAYOUT_VERSION:
+        return                                       # after the plan is read: its beam names repair misread ones
     try:
         with job(db, 'schedule', s.id, f'{s.page_hash}:v{SCHEDULE_VERSION}', s.project_id, final=final, sheet_id=s.id):
+            tables = []
             with fetch(storage, s.upload.storage_key) as f:
-                r = sch.read_schedule(f.name, s.page_no)
+                if s.sheet_type == 'beam_layout':
+                    known = {m.name.split('-')[0] for m in db.scalars(select(Member).where(
+                        Member.sheet_id == s.id, Member.kind == 'beam', Member.name.is_not(None)))}
+                    tables = tab.read_tables(f.name, s.page_no, known)
+                    r = SimpleNamespace(elevations=[]) if tables else None
+                else:
+                    r = sch.read_schedule(f.name, s.page_no)
+                    if not r.elevations:
+                        tables = tab.read_tables(f.name, s.page_no)
             db.refresh(s)
+            if r is None:                               # a layout without a beam table: nothing to do
+                s.schedule_version = SCHEDULE_VERSION
+                return
             db.query(BeamSpec).filter(BeamSpec.sheet_id == s.id, BeamSpec.status == 'auto').delete()
             kept = set(db.scalars(select(BeamSpec.name).where(BeamSpec.sheet_id == s.id)))
             others = {b.name: b for b in db.scalars(select(BeamSpec).where(     # not the revision this one replaced
                 BeamSpec.project_id == s.project_id, BeamSpec.sheet_id != s.id, BeamSpec.duplicate_of.is_(None),
                 BeamSpec.sheet_id.in_(live())))}
-            repeats, n = [], 0
+            repeats, n, added = [], 0, {}
             for e in r.elevations:
                 name = sch.part_name(e, r.elevations)
                 if not name or name in kept:
@@ -465,15 +482,55 @@ def schedule(db: Session, storage: Storage, sheet_id, *, final: bool = True) -> 
                     repeats.append(name)
                 db.add(spec)
                 n += 1
+            n_rows, zone = 0, None
+            for t in tables:
+                for row in t.rows:
+                    n_rows += 1
+                    st = row.stirrup or {}
+                    zone = zone or st.get('zone_D')
+                    for name in row.names:
+                        if name in kept:
+                            continue
+                        if name in added:                # listed in two rows of the table (B59 on ND/41-06)
+                            added[name].notes = ' '.join(filter(None, [added[name].notes,
+                                f'Also listed in the row "{", ".join(row.names)}"; the first row is used.']))
+                            continue
+                        spec = BeamSpec(project_id=s.project_id, sheet_id=s.id, floor_id=s.floor_id, name=name,
+                                        kind=row.kind, b_in=row.b_in, D_in=row.D_in, stirrup_dia=st.get('dia'),
+                                        stirrup_end_in=st.get('end_in'), stirrup_mid_in=st.get('mid_in'),
+                                        box=list(row.box), tokens=[f'{k}: {v}' for k, v in row.cells.items() if v],
+                                        notes=' '.join(row.notes) or None, source='ocr-table', confidence=row.confidence)
+                        spec.bars = [Bar(role=b.role, nos=b.nos, dia=b.dia, support=b.support, sort=i)
+                                     for i, b in enumerate(row.bars)]
+                        if name in others:
+                            spec.duplicate_of = others[name].id
+                            repeats.append(name)
+                        db.add(spec)
+                        added[name] = spec
+                        n += 1
+            if zone:
+                read_zone(db, s, zone)
             db.flush()
             carried = revisions.carry_over(db, s)        # people's decisions from the revision this replaces
             checks.run(db, s.project_id)
             s.schedule_version = SCHEDULE_VERSION
-            s.layout_note = (f'{n} beam elevations read' + (f'; {len(repeats)} repeat another sheet' if repeats else '')
-                             + '.')
+            what = (f'{n} beams from {n_rows} rows of the beam schedule table' if tables else f'{n} beam elevations')
+            s.layout_note = ((s.layout_note + ' ' if s.sheet_type == 'beam_layout' and s.layout_note else '')
+                             + f'{what} read' + (f'; {len(repeats)} repeat another sheet' if repeats else '') + '.')
             s.layout_note += revisions.carried_note(carried)
     except Skip:
         return
+
+
+def read_zone(db: Session, s: Sheet, k: int) -> None:
+    """A schedule that says "@ … at 2D & … for rest" sets the project's closer-stirrup zone (a value read from the
+    drawing, so it needs no tick); a person's own value is left alone."""
+    from ..db.models import Assumption
+    a = db.get(Assumption, (s.project_id, 'stirrup_zone_D'))
+    if a is None or a.confirmed_at is not None or a.value == k:
+        return
+    a.value, a.needs_confirm = float(k), False
+    a.source = f'Read from the beam schedule on {s.drg_no or "the layout sheet"}: closer stirrups over {k}D at each end.'
 
 
 def vision(db: Session, storage: Storage, sheet_id, *, final: bool = True, client=None) -> str:

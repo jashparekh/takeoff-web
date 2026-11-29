@@ -83,7 +83,8 @@ def beams_from_drawings(db: Session, floor: Floor) -> list[dict]:
             name=m.name, b_in=sp.b_in, D_in=sp.D_in, clear_in=m.clear_in,
             kind=sp.kind,
             stirrup=dict(dia=sp.stirrup_dia, end_in=sp.stirrup_end_in, mid_in=sp.stirrup_mid_in),
-            bars=[dict(role=b.role, nos=b.nos, dia=b.dia, **({'extra_top_in': b.extra_top_in} if b.extra_top_in else {}))
+            bars=[dict(role=b.role, nos=b.nos, dia=b.dia, **({'extra_top_in': b.extra_top_in} if b.extra_top_in else {}),
+                       **({'support': b.support} if b.support else {}))
                   for b in sp.bars]))
     return out
 

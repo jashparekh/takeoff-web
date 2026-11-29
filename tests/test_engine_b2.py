@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from app.engine import Calc
+from test_uploads import proj, queued, storage  # noqa: F401 (fixtures)
 
 INPUTS = json.loads((Path(__file__).parents[1] / 'app' / 'data' / 'basaveshwar' / 'inputs.json').read_text())
 
@@ -87,3 +88,91 @@ def test_layout_reads_the_hairline_plan():
     as_cant = {n.split('-')[0] + 'A' for n in names if '-cant' in n} & truth   # B42A read as B42's cantilever part
     assert lay.edge_width == 0.0 and len(lay.columns) >= 28                    # 30 when written (C1–C29, SP)
     assert len(names & truth) >= 52 and len(as_cant) >= 10                     # 56 and 12 of the workbook's 77
+
+
+SHEET = Path(__file__).parents[1] / 'app/data/basaveshwar/source/ND 41-06-R0_1st & 3rd Floor Plan and details.pdf'
+
+
+@pytest.mark.skipif(not __import__('shutil').which('tesseract'), reason='tesseract not installed')
+def test_schedule_table_matches_the_workbook():
+    """The beam schedule table on ND/41-06 (schedule_table.py): every beam it lists is read fully right — size, each
+    bar group (with interior / end support), stirrups, cantilever — against the hand estimate."""
+    from app.pipeline import schedule_table as T
+    from app.pipeline.layout import read_layout
+    lay = read_layout(str(SHEET), 1, 72 / 109)
+    known = {b.name.split('-')[0] for b in lay.beams if b.name}
+    tabs = T.read_tables(str(SHEET), 1, known)
+    assert len(tabs) == 1 and len(tabs[0].rows) == 16
+    got = {}
+    for row in tabs[0].rows:
+        for n in row.names:
+            got.setdefault(n, row)
+    truth = {b['name']: b for b in INPUTS['beams']}
+    assert set(truth) - set(got) == {'B26', 'B61'}       # B26: not in the schedule (I1); B61: on the staircase sheet
+    assert set(got) <= set(truth)
+    key = lambda bars: sorted((b['role'], b['nos'], b['dia'], b.get('support')) for b in bars)       # noqa: E731
+    mm = lambda x: round(x * 25.4)                                                                  # noqa: E731
+    wrong = [n for n, row in got.items()
+             if (mm(row.b_in), mm(row.D_in), row.kind) != (mm(truth[n]['b_in']), mm(truth[n]['D_in']), truth[n]['kind'])
+             or key([dict(role=b.role, nos=b.nos, dia=b.dia, support=b.support) for b in row.bars]) != key(truth[n]['bars'])
+             or (mm(row.stirrup['end_in']), mm(row.stirrup['mid_in'])) !=
+                (mm(truth[n]['stirrup']['end_in']), mm(truth[n]['stirrup']['mid_in']))]
+    assert wrong == []                                   # 75 of 75 when written
+    assert {row.stirrup['zone_D'] for row in tabs[0].rows} == {2, None}   # "at 2D & … for rest" where two spacings
+
+
+@pytest.mark.parametrize('text, want', [('2 - 12 T', (2, 12)), ('2-167', (2, 16)), ('53 - 16 T', (3, 16)), ('2—- 16 7', (2, 16)),
+                                        ('—', None), ('', None), ('2-i12T', (2, 12))])
+def test_bar_cells_as_ocr_reads_them(text, want):
+    from app.pipeline.schedule_table import bars
+    assert bars(text) == want
+
+
+@pytest.mark.parametrize('text, want', [('8 T (2L) @ 150 c/c AT 2D & 200 c/c FOR REST', (8, 150, 200, 2)),
+                                        ('8 T (2L) @ 150 c/c', (8, 150, 150, None)), ('nothing', None)])
+def test_stirrup_notes(text, want):
+    from app.pipeline.schedule_table import stirrups
+    s = stirrups(text)
+    assert (s and (s['dia'], round(s['end_in'] * 25.4), round(s['mid_in'] * 25.4), s['zone_D'])) == want
+
+
+def test_names_are_repaired_only_against_the_plan():
+    from app.pipeline.schedule_table import names, repair
+    assert names('B1,B35,BSiA,B6O') == ['B1', 'B35', 'B51A', 'B60']
+    assert repair('B335', {'B33', 'B35'}, taken={'B35'}) == 'B33'
+    assert repair('B335', {'B33', 'B35'}, taken=set()) is None              # two answers: left as read
+    assert repair('B59A', {'B59'}, taken=set()) is None                    # a suffix letter is never dropped
+
+
+@pytest.mark.skipif(not __import__('shutil').which('tesseract'), reason='tesseract not installed')
+def test_schedule_stage_reads_the_table_on_the_layout_sheet(client, session, proj, storage, queued):  # noqa: F811
+    """Upload ND/41-06, set it as a beam layout at 1:109 (as a person does on Add drawings): the layout is read, then
+    the schedule stage reads the table on the same sheet into specs with bars by support, and the project's stirrup
+    zone becomes 2D, read from the drawing."""
+    from sqlalchemy import select
+    from app.db.models import Assumption, BeamSpec, Sheet
+    from app.pipeline import stages
+    from app.services.values import ensure_values
+    from conftest import sign_in
+    from test_scale_ocr import run_all
+    from test_uploads import post
+    ensure_values(proj)
+    session.flush()
+    sign_in(client, 'new@example.com')
+    post(client, ('nd41-06.pdf', SHEET.read_bytes()))
+    sheet = list(run_all(session, storage, queued).values())[0]
+    url = f'/api/projects/site-b/sheets/{sheet.id}'
+    assert client.patch(url, json=dict(sheet_type='beam_layout')).status_code == 200
+    assert client.patch(url, json=dict(scale_ratio=109)).status_code == 200
+    stages.layout(session, storage, sheet.id)
+    stages.schedule(session, storage, sheet.id)
+    s = session.get(Sheet, sheet.id)
+    assert s.schedule_version == stages.SCHEDULE_VERSION and '75 beams from 16 rows of the beam schedule table' in s.layout_note
+    specs = {b.name: b for b in session.scalars(select(BeamSpec).where(BeamSpec.sheet_id == s.id))}
+    b7 = specs['B7']
+    assert (round(b7.b_in * 25.4), round(b7.D_in * 25.4), b7.kind, b7.source) == (230, 600, 'S', 'ocr-table')
+    assert sorted((x.role, x.nos, x.dia, x.support) for x in b7.bars) == sorted(
+        (b['role'], b['nos'], b['dia'], b.get('support')) for b in next(x for x in INPUTS['beams'] if x['name'] == 'B7')['bars'])
+    assert specs['B38A'].kind == 'C' and 'Also listed in the row' in (specs['B59'].notes or '')
+    zone = session.get(Assumption, (proj.id, 'stirrup_zone_D'))
+    assert zone.value == 2 and zone.source.startswith('Read from the beam schedule')

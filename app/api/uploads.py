@@ -221,7 +221,8 @@ def sheet_members(p: Viewer, sheet_id: str, db: Db):
 def spec_dict(b: BeamSpec) -> dict:
     return dict(id=str(b.id), name=b.name, kind=b.kind, b_in=b.b_in, D_in=b.D_in, D2_in=b.D2_in,
                 stirrup=dict(dia=b.stirrup_dia, end_in=b.stirrup_end_in, mid_in=b.stirrup_mid_in),
-                bars=[dict(role=x.role, nos=x.nos, dia=x.dia, extra_top_in=x.extra_top_in) for x in b.bars],
+                bars=[dict(role=x.role, nos=x.nos, dia=x.dia, extra_top_in=x.extra_top_in, support=x.support)
+                      for x in b.bars],
                 box=b.box, tokens=b.tokens, notes=b.notes, source=b.source, confidence=b.confidence, status=b.status,
                 field_status=b.field_status, readings=b.readings,
                 duplicate=b.duplicate_of is not None)

@@ -1158,7 +1158,7 @@ async function showSpecs(vw, s) {
     const bars = [...b.bars].sort((p, q) => ROLE_ORDER.indexOf(p.role) - ROLE_ORDER.indexOf(q.role));
     $('#memberInfo').innerHTML = `<b>${esc(b.name)}</b> ${fx(b.b_in)}″ × ${fx(b.D_in)}″${b.kind === 'C' ? ' · cantilever' : ''}${b.duplicate ? ' · <span class="muted">repeat of another sheet, counted once</span>' : ''}
       · <span style="color:${col(b)}">${b.source === 'ocr' ? `reading ${fx(b.confidence * 100)}% complete (OCR only)` : `confidence ${fx(b.confidence * 100)}% (OCR and vision model)`}</span>
-      <div class="tw"><table class="small"><tbody>${bars.map(x => `<tr><td>${esc(x.role)}</td><td class="mono">${x.nos} × ${x.dia}φ${x.extra_top_in ? ` · ${ftIn(x.extra_top_in)}` : ''}</td></tr>`).join('') || '<tr><td class="muted">No bars read</td></tr>'}
+      <div class="tw"><table class="small"><tbody>${bars.map(x => `<tr><td>${esc(x.role)}</td><td class="mono">${x.nos} × ${x.dia}φ${x.extra_top_in ? ` · ${ftIn(x.extra_top_in)}` : ''}${x.support ? ` · ${SUPPORT[x.support]}` : ''}</td></tr>`).join('') || '<tr><td class="muted">No bars read</td></tr>'}
         <tr><td>Stirrups</td><td class="mono">${b.stirrup.dia ? `${b.stirrup.dia}φ` : '?φ'} @ ${b.stirrup.end_in ?? '?'}″ ends, ${b.stirrup.mid_in ?? '?'}″ middle</td></tr></tbody></table></div>
       ${b.notes ? `<div class="note warn">${esc(b.notes)}</div>` : ''}${specCompare(b)}<div class="muted">OCR read: ${b.tokens.map(esc).join(' · ') || '—'}</div>`;
   };
@@ -1221,10 +1221,11 @@ const parseFtIn = t => {
   return /^\d+(\.\d+)?$/.test(t) ? +t : null;
 };
 const ROLES = ['Top through', 'Top main', 'Extra top @ support', 'Bottom through', 'Bottom extra'];
-const barRow = (b = {}) => `<tr class="br"><td><select class="f" name="role">${ROLES.map(r => `<option ${r === b.role ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
+const SUPPORT = { conti: 'interior support', end: 'end support' };
+const barRow = (b = {}) => `<tr class="br" data-support="${b.support || ''}"><td><select class="f" name="role">${ROLES.map(r => `<option ${r === b.role ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
   <td><input class="f num" name="nos" type="number" min="1" max="30" value="${b.nos ?? ''}" style="width:60px"></td>
   <td><input class="f num" name="dia" type="number" min="6" max="40" value="${b.dia ?? ''}" style="width:60px"></td>
-  <td><input class="f mono" name="len" value="${b.extra_top_in ? ftIn(b.extra_top_in) : ''}" placeholder="—" style="width:80px"></td>
+  <td><input class="f mono" name="len" value="${b.extra_top_in ? ftIn(b.extra_top_in) : ''}" placeholder="${b.support ? SUPPORT[b.support] : '—'}" style="width:80px"></td>
   <td><button type="button" class="btn sm" data-del aria-label="Remove bar">✕</button></td></tr>`;
 
 /* A schedule reading: the elevation on its sheet, and a bar editor to compare against it. */
@@ -1266,12 +1267,12 @@ function rvShowSpec(m, form) {
 
 function rvSpecForm(m) {
   const f = $('#rvSpec'), num = v => v === '' ? null : +v;
-  const bars = [...f.querySelectorAll('tr.br')].map(r => ({ role: r.querySelector('[name=role]').value, nos: +r.querySelector('[name=nos]').value, dia: +r.querySelector('[name=dia]').value, extra_top_in: parseFtIn(r.querySelector('[name=len]').value) }));
+  const bars = [...f.querySelectorAll('tr.br')].map(r => ({ role: r.querySelector('[name=role]').value, nos: +r.querySelector('[name=nos]').value, dia: +r.querySelector('[name=dia]').value, extra_top_in: parseFtIn(r.querySelector('[name=len]').value), support: r.dataset.support || null }));
   if (bars.some(b => !(b.nos > 0) || !(b.dia > 0))) { toast('Every bar row needs a number and a diameter'); return null; }
   const body = {}, set = (k, v, old) => { if (v != null && v !== old) body[k] = v; };
   set('kind', f.kind.value, m.kind); set('b_in', num(f.b.value), m.b_in); set('D_in', num(f.d.value), m.D_in);
   set('stirrup_dia', num(f.sd.value), m.stirrup?.dia); set('stirrup_end_in', num(f.se.value), m.stirrup?.end_in); set('stirrup_mid_in', num(f.sm.value), m.stirrup?.mid_in);
-  const key = l => JSON.stringify(l.map(b => [b.role, b.nos, b.dia, b.extra_top_in || null]).sort());
+  const key = l => JSON.stringify(l.map(b => [b.role, b.nos, b.dia, b.extra_top_in || null, b.support || null]).sort());
   if (key(bars) !== key(m.bars)) body.bars = bars;
   return body;
 }
