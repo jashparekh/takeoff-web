@@ -101,3 +101,48 @@ def test_floors_heights_counts_and_the_totals(client, session, pilot):
     assert client.patch(f'{URL}/floors/00000000-0000-0000-0000-000000000000', json=dict(typical_count=2)).status_code == 404
     sign_in(client, 'engineer@firm.in')
     assert client.patch(f'{URL}/floors/{sid}', json=dict(typical_count=3)).status_code == 403
+
+
+def test_several_measured_floors(client, session, pilot):
+    """Each measured floor is calculated from its own readings; the views get every floor under `per_floor`, the
+    whole project adds them up, runs and comparisons go floor by floor."""
+    from test_runs import confirm_all
+    sign_in(client, 'new@example.com')
+    floors = {f.name: f for b in pilot.buildings for f in b.floors}
+    second, third = floors['Second floor'], floors['Third floor']
+    # The third floor gets drawings of its own (here: the second floor's, with one beam deeper).
+    data = json.loads(json.dumps(second.structure_json))
+    data['beams'][0]['D_in'] += 6
+    third.measured, third.structure_json = True, data
+    session.flush()
+
+    r = client.post(f'{URL}/calculate', json={}).json()
+    pf = r['per_floor']
+    assert [x['floor'] for x in pf] == ['Second floor', 'Third floor']
+    one, two = (x['results']['summary'] for x in pf)
+    assert two['steel_with_wastage_kg'] > one['steel_with_wastage_kg']           # the deeper beam
+    pr = r['summary']['project']
+    assert pr['floors'] == 2 and [m['floor'] for m in pr['measured']] == ['Second floor', 'Third floor']
+    assert pr['steel_with_wastage_kg'] == pytest.approx(one['steel_with_wastage_kg'] + two['steel_with_wastage_kg'])
+    assert pr['steps'][0]['working'] == '1 + 1'
+    assert {n['floor'] for n in pr['not_counted']} == {'First floor', 'Fourth floor'}
+    assert r['summary']['steel_with_wastage_kg'] == pytest.approx(one['steel_with_wastage_kg'])   # top level: first floor
+
+    # The fourth floor repeats the third.
+    fourth = floors['Fourth floor']
+    assert client.patch(f'{URL}/floors/{fourth.id}', json=dict(same_as=str(third.id))).status_code == 200
+    pr = client.post(f'{URL}/calculate', json={}).json()['summary']['project']
+    assert pr['floors'] == 3 and pr['steps'][0]['working'] == '1 + 2'
+    assert client.patch(f'{URL}/floors/{third.id}', json=dict(same_as=str(second.id))).status_code == 422
+
+    # A run keeps every floor; the imported one-floor run goes out of date; the comparison names floors.
+    confirm_all(client)
+    assert client.get(URL).json()['latest_run']['current'] is False
+    old = client.get(URL).json()['latest_run']['id']
+    run = client.post(f'{URL}/runs', json=dict(checked=True)).json()
+    assert len(run['results']['per_floor']) == 2 and run['run']['current'] is True
+    d = client.get(f"{URL}/runs/{old}/diff/{run['run']['id']}").json()
+    added = [m['name'] for m in d['members'] if m['change'] == 'added']
+    assert added and all(n.startswith('Third floor · ') for n in added)
+    assert not [m for m in d['members'] if m['name'].startswith('Second floor') and m['change'] != 'changed']
+    assert d['project']['floors'] == dict(a=1, b=3, delta=2)

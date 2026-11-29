@@ -89,14 +89,13 @@ def beams_from_drawings(db: Session, floor: Floor) -> list[dict]:
 
 
 def build_inputs(project: Project) -> dict:
-    floors = measured_floors(project)
-    if not floors:
-        raise NotReady('No measured floor yet: upload and review drawings first.')
-    if len(floors) > 1:
-        # Typical × n and building copies multiply one measured floor (M6 PR 1); several different measured floors
-        # need a floor picker in the views (next PR).
-        raise NotReady('More than one measured floor is not supported yet: mark repeats with "typical × n" instead.')
-    f = floors[0]
+    """The engine's inputs: the first measured floor's, with `per_floor` (every measured floor's own inputs) when the
+    project has more than one."""
+    return project_results(project, run=False)[0]
+
+
+def floor_inputs(project: Project, f: Floor) -> dict:
+    """One measured floor's engine inputs."""
     db = object_session(project)
     s = f.structure_json or {}
     beams = beams_from_drawings(db, f) if db is not None and floor_members(db, f) else s.get('beams')
@@ -111,19 +110,83 @@ def build_inputs(project: Project) -> dict:
 
 
 def scope(project: Project, measured: Floor) -> dict:
-    """Which floors the totals count: the measured floor and every floor marked the same as it, each × its typical
-    count × its building's copies. Every other floor is named as not counted (no drawings yet), never estimated."""
+    """Which floors this measured floor's quantities count for: itself and every floor marked the same as it, each ×
+    its typical count × its building's copies. Floors with no drawings that are not the same as any measured floor
+    are named as not counted (no drawings yet), never estimated."""
+    have = {f.id for f in measured_floors(project)}
     counted, not_counted = [], []
     for x in project.buildings:
         for fl in x.floors:
             row = dict(building=x.name, floor=fl.name, typical_count=fl.typical_count, copies=x.copies)
             if fl.id == measured.id:
                 counted.insert(0, row)
-            elif fl.same_as_id == measured.id:
+            elif fl.id not in have and fl.same_as_id == measured.id:
                 counted.append(dict(row, same_as=measured.name))
-            else:
+            elif fl.id not in have and fl.same_as_id not in have:
                 not_counted.append(row)
     return dict(counted=counted, not_counted=not_counted)
+
+
+TOTALS = ('steel_with_wastage_kg', 'concrete_m3', 'cement_bags', 'steel_cost', 'rmc_cost', 'cost', 'floor_sqft')
+
+
+def combine(per: list[dict]) -> dict:
+    """The whole project from several measured floors: each floor's own `summary.project` (that floor × the floors it
+    counts for) added up, with the working."""
+    from ..engine import Step
+    prs = [(x['floor'], x['results']['summary']['project']) for x in per]
+    tot = {k: sum(p[k] for _, p in prs) for k in TOTALS}
+    m = sum(p['floors'] for _, p in prs)
+    dia: dict = {}
+    for _, p in prs:
+        for row in p['by_dia']:
+            d = dia.setdefault(row['dia'], dict(dia=row['dia'], with_wastage=0.0, cost=0.0))
+            d['with_wastage'] += row['with_wastage']
+            d['cost'] += row['cost']
+    plus = lambda k, fmt: ' + '.join(fmt.format(p[k]) for _, p in prs)          # noqa: E731
+    steps = [
+        Step('Floors counted', 'Σ floors each measured floor counts for', plus('floors', '{:g}'), m, 'floors').json(),
+        Step('Steel incl. wastage', 'Σ measured floor × its floors counted', plus('steel_with_wastage_kg', '{:,.0f}'),
+             tot['steel_with_wastage_kg'], 'kg').json(),
+        Step('Concrete incl. wastage', 'Σ measured floor × its floors counted', plus('concrete_m3', '{:.2f}'),
+             tot['concrete_m3'], 'm³').json(),
+        Step('Cement', 'Σ measured floor × its floors counted', plus('cement_bags', '{:,.0f}'), tot['cement_bags'],
+             'bags').json(),
+        Step('Steel + ready-mix cost', 'Σ measured floor × its floors counted', plus('cost', '{:,.0f}'), tot['cost'],
+             '₹').json(),
+    ]
+    return dict(tot, floors=m, measured=[dict(floor=f, floors=p['floors']) for f, p in prs],
+                counted=[c for _, p in prs for c in p['counted']], not_counted=prs[0][1]['not_counted'],
+                by_dia=sorted(dia.values(), key=lambda d: d['dia']), steps=steps)
+
+
+def project_results(project: Project, overrides: dict | None = None, run: bool = True) -> tuple[dict, dict | None]:
+    """(inputs, results) for the project. One measured floor: as before. Several: the first measured floor's inputs
+    and results at the top (what the views show by default), every floor's own under `per_floor`, and the top-level
+    `summary.project` adding all floors up. Every floor must be ready; what is left is listed per floor."""
+    floors = measured_floors(project)
+    if not floors:
+        raise NotReady('No measured floor yet: upload and review drawings first.')
+    per, problems = [], []
+    for f in floors:
+        try:
+            per.append((f, floor_inputs(project, f)))
+        except NotReady as e:
+            msg = str(e).removeprefix('Not ready to calculate: ')
+            problems.append(f'{f.name}: {msg}' if len(floors) > 1 else msg)
+    if problems:
+        raise NotReady('Not ready to calculate: ' + ' '.join(problems))
+    if len(per) == 1:
+        inputs = per[0][1]
+        return inputs, (Calc(inputs, overrides).run() if run else None)
+    label = lambda f: dict(floor_id=str(f.id), floor=f.name, building=f.building.name)     # noqa: E731
+    inputs = dict(per[0][1], per_floor=[dict(label(f), inputs=i) for f, i in per])
+    if not run:
+        return inputs, None
+    rows = [dict(label(f), results=Calc(i, overrides).run()) for f, i in per]
+    first = rows[0]['results']
+    results = dict(first, per_floor=rows, summary=dict(first['summary'], project=combine(rows)))
+    return inputs, results
 
 
 def slab_panels(db: Session, floor: Floor) -> dict:
@@ -151,7 +214,7 @@ def panels_waiting(db: Session, floor: Floor) -> int:
 
 
 def calculate(project: Project, overrides: dict | None = None) -> dict:
-    return Calc(build_inputs(project), overrides).run()
+    return project_results(project, overrides)[1]
 
 
 def get_project(session: Session, slug: str) -> Project | None:

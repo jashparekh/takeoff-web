@@ -72,19 +72,29 @@ def compare(run_a, run_b) -> dict:
     because = ('values changed: ' + '; '.join(f"{v['label']} {_num(v['a'])} → {_num(v['b'])}" for v in values[:3])
                + (f' and {len(values) - 3} more' if len(values) > 3 else '')) if values else \
         ('the engine was updated' if engine_changed else 'the calculation changed')
-    ka = {b['name']: b for b in ra['beams']}
-    kb = {b['name']: b for b in rb['beams']}
-    inp_a = {b['name']: b for b in ia.get('beams', [])}
-    inp_b = {b['name']: b for b in ib.get('beams', [])}
+    # Beams per measured floor (several floors: matched by floor, names shown as "Second floor · B5").
+    fa, fb = _floors(run_a), _floors(run_b)
+    for x, y in ((fa, fb), (fb, fa)):           # a one-floor run's floor is the other run's first measured floor
+        if None in x and None not in y and y:
+            first = next(iter(y))
+            x[first] = (y[first][0], *x.pop(None)[1:])
+    many = len(set(fa) | set(fb)) > 1
+    ka, kb, inp_a, inp_b, label = {}, {}, {}, {}, {}
+    for floors, k, inp in ((fa, ka, inp_a), (fb, kb, inp_b)):
+        for fid, (name, i, r) in floors.items():
+            label[fid] = name
+            k.update({(fid, b['name']): b for b in r['beams']})
+            inp.update({(fid, b['name']): b for b in i.get('beams', [])})
+    show = lambda key: f'{label[key[0]]} · {key[1]}' if many else key[1]        # noqa: E731
     members = []
-    for n in sorted(set(ka) | set(kb), key=_natural):
-        x, y = ka.get(n), kb.get(n)
+    for key in sorted(set(ka) | set(kb), key=lambda k: (str(k[0]), _natural(k[1]))):
+        x, y, n = ka.get(key), kb.get(key), show(key)
         if x and not y:
             members.append(dict(name=n, change='removed', kg=_d(x['kg'], 0), reasons=[], drawing=True))
         elif y and not x:
             members.append(dict(name=n, change='added', kg=_d(0, y['kg']), reasons=[], drawing=True))
         else:
-            reasons = beam_reasons(inp_a.get(n), inp_b.get(n))
+            reasons = beam_reasons(inp_a.get(key), inp_b.get(key))
             if abs(y['kg'] - x['kg']) > EPS or reasons:
                 members.append(dict(name=n, change='changed', kg=_d(x['kg'], y['kg']), drawing=bool(reasons),
                                     reasons=reasons or [f'same drawing values; {because}']))
@@ -109,6 +119,15 @@ def compare(run_a, run_b) -> dict:
                 chajja=_d(ca, cb) if ca is not None or cb is not None else None, values=values,
                 engine_changed=engine_changed, project=project,
                 beams_kg_delta=sum(m['kg']['delta'] for m in members))
+
+
+def _floors(run) -> dict:
+    """floor id → (floor name, inputs, results) for each measured floor of a run (one entry for single-floor runs)."""
+    r, i = run.results_json, run.inputs_json
+    if not r.get('per_floor'):
+        return {None: (None, i, r)}
+    ins = {x['floor_id']: x['inputs'] for x in i.get('per_floor', [])}
+    return {x['floor_id']: (x['floor'], ins.get(x['floor_id'], {}), x['results']) for x in r['per_floor']}
 
 
 def _num(v) -> str:
