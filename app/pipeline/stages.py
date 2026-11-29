@@ -39,7 +39,7 @@ from . import ocr, pdf
 
 CLASSIFY_VERSION = 3             # bump when the title-block reader changes, so sheets are read again (3: outlined title blocks)
 CALIBRATE_VERSION = 1
-SCHEDULE_VERSION = 3              # 2: tabular schedules (Building 2), also on beam layout sheets; 3: slab marks + slab schedule
+SCHEDULE_VERSION = 4              # 2: tabular schedules (Building 2), also on beam layout sheets; 3: slab marks + slab schedule; 4: staircase sheets, MLB names
 SLAB_VERSION = 2                 # 2: top-slab sheets (bars over beams)
 LAYOUT_VERSION = 8               # 2: cantilevers and slab outline; 3: clear spans; 4: drawn dimensions; 5: spans through crossings; 6: settled label names; 7: schedule settles cantilevers; 8: hairline drawings (all lines width 0)
 
@@ -445,7 +445,7 @@ def schedule(db: Session, storage: Storage, sheet_id, *, final: bool = True) -> 
     on are kept; beams already read on another sheet of the project are kept as duplicates and raise one Issue, so
     the beam is counted once. A layout sheet with no beam table is left as it is."""
     s = db.get(Sheet, sheet_id)
-    if s is None or s.sheet_type not in ('beam_schedule', 'beam_layout'):
+    if s is None or s.sheet_type not in ('beam_schedule', 'beam_layout', 'staircase'):
         return
     if s.sheet_type == 'beam_layout' and s.layout_version != LAYOUT_VERSION:
         return                                       # after the plan is read: its beam names repair misread ones
@@ -454,7 +454,10 @@ def schedule(db: Session, storage: Storage, sheet_id, *, final: bool = True) -> 
             tables = []
             with fetch(storage, s.upload.storage_key) as f:
                 slab_panels, lost = [], []
-                if s.sheet_type == 'beam_layout':
+                if s.sheet_type == 'staircase':          # its beams (floor beam, mid-landing beams) in a table
+                    tables = tab.read_tables(f.name, s.page_no)
+                    r = SimpleNamespace(elevations=[]) if tables else None
+                elif s.sheet_type == 'beam_layout':
                     known = {m.name.split('-')[0] for m in db.scalars(select(Member).where(
                         Member.sheet_id == s.id, Member.kind == 'beam', Member.name.is_not(None)))}
                     tables = tab.read_tables(f.name, s.page_no, known)

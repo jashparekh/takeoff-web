@@ -125,7 +125,7 @@ def stale_work(db, at) -> tuple[list, list]:
         Sheet.sheet_type.in_(('slab_bottom', 'slab_top')), Sheet.pt_per_in.is_not(None),
         (Sheet.slab_version.is_(None)) | (Sheet.slab_version != stages.SLAB_VERSION))))
     unlaid |= set(db.scalars(select(Sheet.id).where(       # schedules: read by the 'schedule' stage, same queue slot
-        Sheet.sheet_type == 'beam_schedule',
+        Sheet.sheet_type.in_(('beam_schedule', 'staircase')),
         (Sheet.schedule_version.is_(None)) | (Sheet.schedule_version != stages.SCHEDULE_VERSION))))
     unlaid |= set(db.scalars(select(Sheet.id).where(       # layouts read, their schedule table (if any) not yet
         Sheet.sheet_type == 'beam_layout', Sheet.layout_version == stages.LAYOUT_VERSION,

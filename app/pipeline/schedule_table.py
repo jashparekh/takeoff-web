@@ -192,7 +192,9 @@ def name_columns(texts: list[str]) -> list[str]:
 # ---------- parsing ----------
 
 BAR = re.compile(r'(\d{1,2})\s*[-–—_~=]+\s*[iIl]?(\d{1,2})(?:\s*[T7Y1J]|\s*$)')
-NAME = re.compile(r'H?B\s*[0-9OIlSi]{1,3}[A-Z]?')
+# A beam mark: up to two letters before the B (HB29, MLB1 — the staircase's mid-landing beams —, CB1), the number
+# (with OCR's O/I/S for 0/1/5), an optional suffix letter (B42A).
+NAME = re.compile(r'(?<![A-Z])((?:[A-Z]{1,2})?B)([0-9OIS]{1,3})([A-Z]?)(?![0-9])')
 
 
 def bars(text: str) -> tuple[int, int] | None:
@@ -220,13 +222,8 @@ def size_mm(text: str) -> int | None:
 
 def names(text: str) -> list[str]:
     out = []
-    for raw in NAME.findall(text.upper().replace(' ', '')):
-        head = 'HB' if raw.startswith('HB') else 'B'
-        body = raw[len(head):]
-        digits = re.match(r'[0-9OIlSi]+', body).group(0)
-        tail = body[len(digits):]
-        fixed = digits.translate(str.maketrans('OIlSi', '01151'))
-        out.append(head + fixed + tail)
+    for head, digits, tail in NAME.findall(text.upper().replace(' ', '')):
+        out.append(head + digits.translate(str.maketrans('OIS', '015')) + tail)
     return list(dict.fromkeys(out))
 
 
