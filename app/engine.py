@@ -39,8 +39,23 @@ class Step:
 CONVENTIONS = dict(
     extra_top_frac=1 / 3,         # extra top bar into the span when no length is drawn: L/3
     stirrup_hook_d=10,            # 135° stirrup hook: 10d each (two hooks), less 3 × 2d for the bends
-    cant_hook_d=12,               # cantilever top and bottom bar end hook: 12d
+    cant_hook_d=12,               # cantilever top bar end hook (or anchorage): 12d
+    # Second pilot (Building 2, Structnik drawings): the same formulas with other values. The defaults keep pilot 2.
+    stirrup_zone_D=0,             # 0: closer stirrups over the end thirds; k > 0: over min(k·D, L/2) at each end
+    cant_top_L=2,                 # cantilever top bar: a·L + b·[support] + hook·d + mm
+    cant_top_b=1,
+    cant_top_mm=0,
+    cant_bot_b=1,                 # cantilever bottom bar: L + b·[support] + hook·d
+    cant_bot_hook_d=12,
+    cant_extra_top_full=0,        # 1: a cantilever's extra top bars run its full length + Ld
+    support_w_mm=230,             # extra top bar over an interior support: L/3 each side + this width
+    slab_bar_extra_mm=0,          # added to every slab bar (anchorage into beams + cranks), on top of the allowance
 )
+
+
+def _ceil(x: float) -> int:
+    """⌈x⌉ that ignores float noise from inch/mm conversion (2,750 mm / 150 mm is 5 even when read in inches)."""
+    return math.ceil(round(x, 9))
 
 
 class Calc:
@@ -60,20 +75,27 @@ class Calc:
         cant = beam['kind'] == 'C'
         if role in ('Top through', 'Top main'):
             if cant:
-                h = a['cant_hook_d']
-                ln = 2 * L + b + h * d
-                fm, wk = f"2 × L + b + {h:g}d", f"2 × {f(L)} + {f(b)} + {h:g} × {d}"
-                why = f"Cantilever top bar: runs the overhang, the support, and an equal length back into the span, plus a {h:g}d hook."
+                h, k, kb, mm = a['cant_hook_d'], a['cant_top_L'], a['cant_top_b'], a['cant_top_mm']
+                ln = k * L + kb * b + h * d + mm
+                fm = ' + '.join(filter(None, [f"{k:g} × L" if k != 1 else 'L', f"{kb:g}b" if kb not in (0, 1) else ('b' if kb else ''),
+                                              f"{h:g}d", f"{mm:g}" if mm else '']))
+                wk = ' + '.join(filter(None, [f"{k:g} × {f(L)}" if k != 1 else f(L), f"{f(kb * b)}" if kb else '',
+                                              f"{h:g} × {d}", f"{mm:g}" if mm else '']))
+                why = (f"Cantilever top bar: runs the overhang, the support, and an equal length back into the span, plus a {h:g}d hook."
+                       if k == 2 and kb == 1 and not mm else
+                       f"Cantilever top bar: the overhang plus {h:g}d anchored into the support" + (f" and {mm:g} mm" if mm else '') + '.')
             else:
                 ln = L + 2 * a['ld_factor'] * d
                 fm, wk = "L + 2 × Ld,  Ld = k·d", f"{f(L)} + 2 × {a['ld_factor']:g} × {d}"
                 why = "Continuous top bar: clear span plus a development length into the next span at each end."
         elif role == 'Bottom through':
             if cant:
-                h = a['cant_hook_d']
-                ln = L + b + h * d
-                fm, wk = f"L + b + {h:g}d", f"{f(L)} + {f(b)} + {h:g} × {d}"
-                why = f"Cantilever bottom bar: overhang plus support width plus a {h:g}d hook."
+                h, kb = a['cant_bot_hook_d'], a['cant_bot_b']
+                ln = L + kb * b + h * d
+                fm = f"L + b + {h:g}d" if kb else f"L + {h:g}d"
+                wk = f"{f(L)} + {f(b)} + {h:g} × {d}" if kb else f"{f(L)} + {h:g} × {d}"
+                why = (f"Cantilever bottom bar: overhang plus support width plus a {h:g}d hook." if kb else
+                       f"Cantilever bottom bar: overhang plus {h:g}d into the support.")
             else:
                 ln = L + 2 * a['bot_anch_mm']
                 fm, wk = "L + 2 × anchorage", f"{f(L)} + 2 × {a['bot_anch_mm']:g}"
@@ -82,6 +104,22 @@ class Calc:
             ln = a['extra_bot_frac'] * L
             fm, wk = "α × L", f"{a['extra_bot_frac']:g} × {f(L)}"
             why = "Extra bottom bars are curtailed: they are needed only over the middle part of the span."
+        elif role == 'Extra top @ support' and cant and a['cant_extra_top_full']:
+            ln = L + a['ld_factor'] * d
+            fm, wk = "L + Ld", f"{f(L)} + {a['ld_factor']:g} × {d}"
+            why = "Cantilever extra top bar: the full overhang plus a development length into the support."
+        elif role == 'Extra top @ support' and bar.get('support') in ('conti', 'end'):
+            k, Lm = a['extra_top_frac'], max(beam.get('spans_in') or [beam['clear_in']]) * IN
+            share = 'L/3' if abs(k - 1 / 3) < 1e-9 else f'{k:g}L'
+            if bar['support'] == 'conti':
+                w = a['support_w_mm']
+                ln = 2 * k * Lm + w
+                fm, wk = f"2 × {share} + support", f"2 × {f(Lm)}/3 + {w:g}" if share == 'L/3' else f"2 × {k:g} × {f(Lm)} + {w:g}"
+                why = f"Extra top bar over an interior support: {share} into the span each side (longer span) plus the support."
+            else:
+                ln = k * Lm + a['ld_factor'] * d
+                fm, wk = f"{share} + Ld", (f"{f(Lm)}/3" if share == 'L/3' else f"{k:g} × {f(Lm)}") + f" + {a['ld_factor']:g} × {d}"
+                why = f"Extra top bar at an end support: {share} into the span plus a development length into the support."
         elif role == 'Extra top @ support':
             if bar.get('extra_top_in'):
                 into = bar['extra_top_in'] * IN
@@ -108,7 +146,17 @@ class Calc:
         s = beam['stirrup']
         d, se, sm = s['dia'], s['end_in'], s['mid_in']
         c = a['cover_mm']
-        if beam['kind'] == 'C':
+        k = a['stirrup_zone_D']
+        if k:                                       # closer spacing over min(k·D, L/2) at each end, per span
+            parts, nos = [], 0
+            for Ls in beam.get('spans_in') or [beam['clear_in']]:
+                z = min(k * beam['D_in'], Ls / 2)
+                n1, n2 = _ceil(z / se), max(0, _ceil((Ls - 2 * z) / sm))
+                nos += 2 * n1 + n2 + 1
+                parts.append(f"(2 × ⌈{z * IN:.0f} / {se * IN:.0f}⌉ + ⌈{(Ls - 2 * z) * IN:.0f} / {sm * IN:.0f}⌉ + 1)")
+            nf = f"Σ spans: 2 × ⌈min({k:g}D, L/2) / s_end⌉ + ⌈(L − 2 × zone) / s_rest⌉ + 1"
+            nw = ' + '.join(parts) + ' (mm)'
+        elif beam['kind'] == 'C':
             nos = math.ceil(beam['clear_in'] / se) + 1
             nf, nw = "⌈L / s⌉ + 1", f"⌈{beam['clear_in']}″ / {se}″⌉ + 1"
         else:
@@ -122,7 +170,8 @@ class Calc:
         kg = nos * cut / 1000 * unit_wt(d)
         return dict(role='Stirrups', nos=nos, dia=d, cut_mm=round(cut, 1), total_m=round(nos * cut / 1000, 3), kg=round(kg, 3),
                     spacing=dict(end_in=se, mid_in=sm),
-                    why="Two-legged closed stirrups with 135° hooks; closer spacing over the end thirds of the span.",
+                    why="Two-legged closed stirrups with 135° hooks; closer spacing over " +
+                        (f"{k:g}D at each end of each span." if k else "the end thirds of the span."),
                     steps=[Step('Number', nf, nw, nos, 'nos').json(),
                            Step('Cut length', f"2(b − 2c) + 2(D − 2c) + 2 × {h:g}d − 3 × 2d",
                                 f"2({f(b, 1)} − {2 * c:g}) + 2({f(D, 1)} − {2 * c:g}) + {2 * h * d:g} − {6 * d}", cut, 'mm').json(),
@@ -175,18 +224,23 @@ class Calc:
         by panel off the bottom-slab sheet once its panels are checked (else average spacing); the top bars likewise
         off the top-slab sheet (else average spacing and extension). Each part says which method it used."""
         a, s = self.a, self.inputs['slab']
-        beam_area = sum(b['plan_sqft'] for b in beams_out)
-        net = a['floor_sqft'] - s['staircase_sqft'] - s['lift_sqft'] - s['ducts_sqft'] - beam_area
-        m2 = net * 0.092903
-        conc = m2 * a['slab_t_in'] * IN / 1000
-        steps = [Step('Net slab area', 'footprint − staircase − lift − ducts − beam plan area',
-                      f"{f(a['floor_sqft'])} − {s['staircase_sqft']} − {s['lift_sqft']} − {s['ducts_sqft']} − {f(beam_area, 1)}",
-                      net, 'sq ft')]
-        out = dict(net_sqft=net, area_m2=m2)
         panels = s.get('panels')
+        if s.get('concrete') == 'panels':           # the slab is the listed panels (clear areas), each × its count
+            m2 = sum(p['area_sqft'] * p.get('count', 1) for p in panels) * 0.092903
+            net = m2 / 0.092903
+            steps = [Step('Slab area', 'Σ panel clear area × panels per floor', f"{len(panels)} panel types", m2, 'm²')]
+        else:
+            beam_area = sum(b['plan_sqft'] for b in beams_out)
+            net = a['floor_sqft'] - s['staircase_sqft'] - s['lift_sqft'] - s['ducts_sqft'] - beam_area
+            m2 = net * 0.092903
+            steps = [Step('Net slab area', 'footprint − staircase − lift − ducts − beam plan area',
+                          f"{f(a['floor_sqft'])} − {s['staircase_sqft']} − {s['lift_sqft']} − {s['ducts_sqft']} − {f(beam_area, 1)}",
+                          net, 'sq ft')]
+        conc = m2 * a['slab_t_in'] * IN / 1000
+        out = dict(net_sqft=net, area_m2=m2)
         if panels:                                  # read panel by panel off the bottom-slab sheet (M5)
             out |= self.bottom_by_panel(panels, steps)
-            extra = sum(p['area_sqft'] * 0.092903 * (p['thk_in'] - a['slab_t_in']) * IN / 1000
+            extra = sum(p['area_sqft'] * p.get('count', 1) * 0.092903 * (p['thk_in'] - a['slab_t_in']) * IN / 1000
                         for p in panels if p.get('thk_in') and p['thk_in'] > a['slab_t_in'])
             steps.insert(1, Step('Slab concrete', 'net area × thickness + thicker panels × extra depth',
                                  f"{m2:.2f} m² × {a['slab_t_in'] * IN / 1000:.4f} m + {extra:.3f}", conc + extra, 'm³'))
@@ -200,7 +254,11 @@ class Calc:
                            f"{m2:.2f} × 2 × {per_m:.3f} × 0.395 × {1 + a['slab_anch_allow']:g}", bot, 'kg')]
             out |= dict(bottom_kg=bot, method='average')
         top = s.get('top')
-        out |= self.top_by_group(top, s.get('top_distribution'), steps) if top else self.top_average(beams_out, steps)
+        if s.get('top_method') == 'none':          # not detailed on the drawing (Building 2): nothing is invented
+            steps.append(Step('Top bars and distribution', 'not detailed on the slab drawing', 'none counted', 0, 'kg'))
+            out |= dict(top_kg=0.0, dist_kg=0.0, top_method='none')
+        else:
+            out |= self.top_by_group(top, s.get('top_distribution'), steps) if top else self.top_average(beams_out, steps)
         out |= dict(concrete_m3=conc, kg=out['bottom_kg'] + out['top_kg'] + out['dist_kg'], steps=[x.json() for x in steps])
         return out
 
@@ -208,19 +266,27 @@ class Calc:
         """Bottom bars panel by panel, as drawn: each direction's bars are `nos` (⌊width / spacing⌋ + 1) of the drawn
         length, plus the anchorage allowance."""
         allow = 1 + self.a['slab_anch_allow']
+        extra = self.a['slab_bar_extra_mm']
         rows, bot, by_dia = [], 0.0, {}
         for p in panels:
-            kg = 0.0
+            kg, n = 0.0, p.get('count', 1)
             for x in p['bars']:
-                k = x['nos'] * x['length_in'] * IN / 1000 * allow * unit_wt(x['dia'])
+                ln = x['length_in'] * IN + x.get('extra_mm', extra)
+                k = n * x['nos'] * ln / 1000 * allow * unit_wt(x['dia'])
                 kg += k
                 by_dia[x['dia']] = by_dia.get(x['dia'], 0) + k
-            rows.append(dict(name=p['name'], kg=round(kg, 2), thk_in=p.get('thk_in'), bars=p['bars']))
+            rows.append(dict(name=p['name'], kg=round(kg, 2), thk_in=p.get('thk_in'), bars=p['bars'], count=n))
             bot += kg
         n_bars = sum(len(p['bars']) for p in panels)
         dist_note = sum(1 for p in panels for x in p['bars'] if x['source'] != 'callout')
-        steps.append(Step('Bottom bars, panel by panel', 'Σ nos × drawn length × (1 + allowance) × d²/162, nos = ⌊width / spacing⌋ + 1',
-                          f"{len(panels)} panels, {n_bars} bar sets ({dist_note} from the distribution-steel note) × {allow:g}", bot, 'kg'))
+        if extra or any(p.get('count', 1) != 1 for p in panels):
+            steps.append(Step('Bottom bars, panel by panel',
+                              'Σ panels × nos × (length + extra) × (1 + allowance) × d²/162, nos = ⌊width / spacing⌋ + 1',
+                              f"{len(panels)} panel types, {n_bars} bar sets, extra {extra:g} mm (anchorage + cranks) × {allow:g}",
+                              bot, 'kg'))
+        else:
+            steps.append(Step('Bottom bars, panel by panel', 'Σ nos × drawn length × (1 + allowance) × d²/162, nos = ⌊width / spacing⌋ + 1',
+                              f"{len(panels)} panels, {n_bars} bar sets ({dist_note} from the distribution-steel note) × {allow:g}", bot, 'kg'))
         return dict(bottom_kg=bot, method='panels', panels=rows, bottom_by_dia={k: round(v, 3) for k, v in sorted(by_dia.items())},
                     panel_sqft=round(sum(p['area_sqft'] for p in panels), 1))
 

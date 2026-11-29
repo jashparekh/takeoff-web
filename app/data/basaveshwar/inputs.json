@@ -1,0 +1,2919 @@
+{
+ "assumptions": [
+  {
+   "key": "slab_t_in",
+   "label": "Slab thickness",
+   "value": 4.921259842519685,
+   "unit": "in",
+   "group": "Geometry",
+   "source": "Slab schedule, ND/41-06 (125 mm)",
+   "confirm": false
+  },
+  {
+   "key": "floor_sqft",
+   "label": "Floor area for per sq ft (slab panels incl. chajjas)",
+   "value": 1656.3081924157455,
+   "unit": "sq ft",
+   "group": "Geometry",
+   "source": "Workbook: slab area covered 153.9 m²; the floor plate is larger. Confirm the area to quote per sq ft on.",
+   "confirm": true
+  },
+  {
+   "key": "concrete_grade",
+   "label": "Concrete grade (M)",
+   "value": 30,
+   "unit": "N/mm²",
+   "group": "Materials",
+   "source": "Read from drawing note 12: M30",
+   "confirm": false
+  },
+  {
+   "key": "steel_grade",
+   "label": "Steel grade (Fe)",
+   "value": 550,
+   "unit": "N/mm²",
+   "group": "Materials",
+   "source": "Read from drawing note 11: Fe550",
+   "confirm": false
+  },
+  {
+   "key": "ld_factor",
+   "label": "Anchorage / lap length factor",
+   "value": 50,
+   "unit": "× bar dia",
+   "group": "Detailing",
+   "source": "Read from drawing note 9: not less than 50D",
+   "confirm": false
+  },
+  {
+   "key": "bot_anch_mm",
+   "label": "Beam bottom-bar anchorage per end",
+   "value": 190,
+   "unit": "mm",
+   "group": "Detailing",
+   "source": "Into 230 support less 40 cover; satisfies Ld/3 (IS 456 cl. 26.2.3.3)",
+   "confirm": true
+  },
+  {
+   "key": "cover_mm",
+   "label": "Beam clear cover",
+   "value": 25,
+   "unit": "mm",
+   "group": "Detailing",
+   "source": "Not stated on the drawing (only foundation 50 mm); 25 mm assumed (IS 456 mild exposure)",
+   "confirm": true
+  },
+  {
+   "key": "extra_bot_frac",
+   "label": "Extra bottom bar length",
+   "value": 0.8,
+   "unit": "× clear span",
+   "group": "Detailing",
+   "source": "Curtailed 0.1L each end, assumed",
+   "confirm": true
+  },
+  {
+   "key": "stirrup_zone_D",
+   "label": "Closer stirrup zone at each end",
+   "value": 2,
+   "unit": "× beam depth",
+   "group": "Detailing",
+   "source": "Read from the beam schedule: \"@ … at 2D & … for rest\"",
+   "confirm": false
+  },
+  {
+   "key": "cant_top_L",
+   "label": "Cantilever top bar: × overhang",
+   "value": 1,
+   "unit": "× L",
+   "group": "Detailing",
+   "source": "Workbook: overhang + Ld + 100",
+   "confirm": true
+  },
+  {
+   "key": "cant_top_b",
+   "label": "Cantilever top bar: + support width",
+   "value": 0,
+   "unit": "× b",
+   "group": "Detailing",
+   "source": "Workbook: overhang + Ld + 100",
+   "confirm": true
+  },
+  {
+   "key": "cant_hook_d",
+   "label": "Cantilever top bar anchorage",
+   "value": 50,
+   "unit": "× bar dia",
+   "group": "Detailing",
+   "source": "Workbook: Ld = 50d into the support",
+   "confirm": true
+  },
+  {
+   "key": "cant_top_mm",
+   "label": "Cantilever top bar: bend down at the tip",
+   "value": 100,
+   "unit": "mm",
+   "group": "Detailing",
+   "source": "Workbook: + 100 mm",
+   "confirm": true
+  },
+  {
+   "key": "cant_bot_b",
+   "label": "Cantilever bottom bar: + support width",
+   "value": 0,
+   "unit": "× b",
+   "group": "Detailing",
+   "source": "Workbook: overhang + 24d",
+   "confirm": true
+  },
+  {
+   "key": "cant_bot_hook_d",
+   "label": "Cantilever bottom bar anchorage",
+   "value": 24,
+   "unit": "× bar dia",
+   "group": "Detailing",
+   "source": "Workbook: overhang + 24d",
+   "confirm": true
+  },
+  {
+   "key": "cant_extra_top_full",
+   "label": "Cantilever extra top bars run the full overhang",
+   "value": 1,
+   "unit": "yes = 1",
+   "group": "Detailing",
+   "source": "Workbook: overhang + Ld",
+   "confirm": true
+  },
+  {
+   "key": "support_w_mm",
+   "label": "Support width for extra top bars over interior supports",
+   "value": 230,
+   "unit": "mm",
+   "group": "Detailing",
+   "source": "Workbook: 2 × L/3 + 230 (column width)",
+   "confirm": true
+  },
+  {
+   "key": "slab_bar_extra_mm",
+   "label": "Slab bar extra length (anchorage + crank)",
+   "value": 342,
+   "unit": "mm",
+   "group": "Slab",
+   "source": "150 into the beam each end + crank on alternate bars (0.42d × 2, d = 100)",
+   "confirm": true
+  },
+  {
+   "key": "slab_anch_allow",
+   "label": "Slab bar anchorage/lap allowance",
+   "value": 0,
+   "unit": "fraction",
+   "group": "Slab",
+   "source": "Covered by the extra length above",
+   "confirm": false
+  },
+  {
+   "key": "steel_wastage",
+   "label": "Steel wastage / laps",
+   "value": 0.03,
+   "unit": "fraction",
+   "group": "Wastage",
+   "source": "Cutting wastage allowance",
+   "confirm": true
+  },
+  {
+   "key": "conc_wastage",
+   "label": "Concrete wastage",
+   "value": 0.02,
+   "unit": "fraction",
+   "group": "Wastage",
+   "source": "Spillage / over-break allowance",
+   "confirm": true
+  },
+  {
+   "key": "cement_kg_m3",
+   "label": "Cement content (design mix)",
+   "value": 380,
+   "unit": "kg/m³",
+   "group": "Materials",
+   "source": "Typical OPC M30 design mix (IS 10262); replace with the actual mix design / RMC sheet",
+   "confirm": true
+  },
+  {
+   "key": "bag_kg",
+   "label": "Cement bag weight",
+   "value": 50,
+   "unit": "kg",
+   "group": "Materials",
+   "source": "Standard bag",
+   "confirm": false
+  },
+  {
+   "key": "rate_8",
+   "label": "TMT 8 mm",
+   "value": 74,
+   "unit": "₹/kg",
+   "group": "Rates",
+   "source": "Not in the workbook: Hubballi rates (Aug 2026), confirm for Panvel",
+   "confirm": true
+  },
+  {
+   "key": "rate_10",
+   "label": "TMT 10 mm",
+   "value": 61,
+   "unit": "₹/kg",
+   "group": "Rates",
+   "source": "Not in the workbook: Hubballi rates (Aug 2026), confirm for Panvel",
+   "confirm": true
+  },
+  {
+   "key": "rate_12",
+   "label": "TMT 12 mm",
+   "value": 60,
+   "unit": "₹/kg",
+   "group": "Rates",
+   "source": "Not in the workbook: Hubballi rates (Aug 2026), confirm for Panvel",
+   "confirm": true
+  },
+  {
+   "key": "rate_16",
+   "label": "TMT 16 mm",
+   "value": 59,
+   "unit": "₹/kg",
+   "group": "Rates",
+   "source": "Not in the workbook: Hubballi rates (Aug 2026), confirm for Panvel",
+   "confirm": true
+  },
+  {
+   "key": "rate_20",
+   "label": "TMT 20 mm",
+   "value": 59,
+   "unit": "₹/kg",
+   "group": "Rates",
+   "source": "Not in the workbook: Hubballi rates (Aug 2026), confirm for Panvel",
+   "confirm": true
+  },
+  {
+   "key": "rate_25",
+   "label": "TMT 25 mm",
+   "value": 59,
+   "unit": "₹/kg",
+   "group": "Rates",
+   "source": "Not in the workbook: Hubballi rates (Aug 2026), confirm for Panvel",
+   "confirm": true
+  },
+  {
+   "key": "fe550_premium",
+   "label": "Fe550 premium over Fe500D",
+   "value": 2,
+   "unit": "₹/kg",
+   "group": "Rates",
+   "source": "Not in the workbook: Hubballi rates (Aug 2026), confirm for Panvel",
+   "confirm": true
+  },
+  {
+   "key": "rate_rmc",
+   "label": "Ready-mix concrete",
+   "value": 5400,
+   "unit": "₹/m³",
+   "group": "Rates",
+   "source": "Not in the workbook: Hubballi rates (Aug 2026), confirm for Panvel",
+   "confirm": true
+  },
+  {
+   "key": "rate_cement_bag",
+   "label": "OPC 53 cement",
+   "value": 427,
+   "unit": "₹/bag",
+   "group": "Rates",
+   "source": "Not in the workbook: Hubballi rates (Aug 2026), confirm for Panvel",
+   "confirm": true
+  }
+ ],
+ "beams": [
+  {
+   "name": "B1",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 103.97637795275591,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 7.874015748031496
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 10
+    }
+   ],
+   "group": "B1,B3,B4,B6,B32,B34,B35,B37"
+  },
+  {
+   "name": "B3",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 103.97637795275591,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 7.874015748031496
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 10
+    }
+   ],
+   "group": "B1,B3,B4,B6,B32,B34,B35,B37"
+  },
+  {
+   "name": "B4",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 103.97637795275591,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 7.874015748031496
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 10
+    }
+   ],
+   "group": "B1,B3,B4,B6,B32,B34,B35,B37"
+  },
+  {
+   "name": "B6",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 103.97637795275591,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 7.874015748031496
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 10
+    }
+   ],
+   "group": "B1,B3,B4,B6,B32,B34,B35,B37"
+  },
+  {
+   "name": "B32",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 103.97637795275591,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 7.874015748031496
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 10
+    }
+   ],
+   "group": "B1,B3,B4,B6,B32,B34,B35,B37"
+  },
+  {
+   "name": "B34",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 103.97637795275591,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 7.874015748031496
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 10
+    }
+   ],
+   "group": "B1,B3,B4,B6,B32,B34,B35,B37"
+  },
+  {
+   "name": "B35",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 103.97637795275591,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 7.874015748031496
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 10
+    }
+   ],
+   "group": "B1,B3,B4,B6,B32,B34,B35,B37"
+  },
+  {
+   "name": "B37",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 103.97637795275591,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 7.874015748031496
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 10
+    }
+   ],
+   "group": "B1,B3,B4,B6,B32,B34,B35,B37"
+  },
+  {
+   "name": "B2",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 86.65354330708661,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 10
+    }
+   ],
+   "group": "B2,B5,B33,B36"
+  },
+  {
+   "name": "B5",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 86.65354330708661,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 10
+    }
+   ],
+   "group": "B2,B5,B33,B36"
+  },
+  {
+   "name": "B33",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 86.65354330708661,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 10
+    }
+   ],
+   "group": "B2,B5,B33,B36"
+  },
+  {
+   "name": "B36",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 81.53543307086613,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 10
+    }
+   ],
+   "group": "B2,B5,B33,B36"
+  },
+  {
+   "name": "B7",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 199.68503937007873,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 12,
+     "support": "conti"
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "end"
+    }
+   ],
+   "group": "B7,B10,B28,B31",
+   "spans_in": [
+    103.97637795275591,
+    86.65354330708661
+   ]
+  },
+  {
+   "name": "B10",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 199.68503937007873,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 12,
+     "support": "conti"
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "end"
+    }
+   ],
+   "group": "B7,B10,B28,B31",
+   "spans_in": [
+    86.65354330708661,
+    103.97637795275591
+   ]
+  },
+  {
+   "name": "B28",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 199.68503937007873,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 12,
+     "support": "conti"
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "end"
+    }
+   ],
+   "group": "B7,B10,B28,B31",
+   "spans_in": [
+    103.97637795275591,
+    86.65354330708661
+   ]
+  },
+  {
+   "name": "B31",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 199.68503937007873,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 12,
+     "support": "conti"
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "end"
+    }
+   ],
+   "group": "B7,B10,B28,B31",
+   "spans_in": [
+    86.65354330708661,
+    103.97637795275591
+   ]
+  },
+  {
+   "name": "B8",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 103.97637795275591,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    }
+   ],
+   "group": "B8,B9,B29,B30"
+  },
+  {
+   "name": "B9",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 103.97637795275591,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    }
+   ],
+   "group": "B8,B9,B29,B30"
+  },
+  {
+   "name": "B29",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 103.97637795275591,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    }
+   ],
+   "group": "B8,B9,B29,B30"
+  },
+  {
+   "name": "B30",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 103.97637795275591,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    }
+   ],
+   "group": "B8,B9,B29,B30"
+  },
+  {
+   "name": "B11",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 133.89763779527559,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    }
+   ],
+   "group": "B11,B42,B43,B55,B56"
+  },
+  {
+   "name": "B42",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 123.66141732283464,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    }
+   ],
+   "group": "B11,B42,B43,B55,B56"
+  },
+  {
+   "name": "B43",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 123.66141732283464,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    }
+   ],
+   "group": "B11,B42,B43,B55,B56"
+  },
+  {
+   "name": "B55",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 123.66141732283464,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    }
+   ],
+   "group": "B11,B42,B43,B55,B56"
+  },
+  {
+   "name": "B56",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 123.66141732283464,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    }
+   ],
+   "group": "B11,B42,B43,B55,B56"
+  },
+  {
+   "name": "B12",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 189.0551181102362,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 16,
+     "support": "end"
+    }
+   ],
+   "group": "B12,B13,B25,B27",
+   "spans_in": [
+    93.34645669291338,
+    86.65354330708661
+   ]
+  },
+  {
+   "name": "B13",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 189.0551181102362,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 16,
+     "support": "end"
+    }
+   ],
+   "group": "B12,B13,B25,B27",
+   "spans_in": [
+    86.65354330708661,
+    93.34645669291338
+   ]
+  },
+  {
+   "name": "B25",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 189.0551181102362,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 16,
+     "support": "end"
+    }
+   ],
+   "group": "B12,B13,B25,B27",
+   "spans_in": [
+    93.34645669291338,
+    86.65354330708661
+   ]
+  },
+  {
+   "name": "B27",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 189.0551181102362,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 16,
+     "support": "end"
+    }
+   ],
+   "group": "B12,B13,B25,B27",
+   "spans_in": [
+    86.65354330708661,
+    93.34645669291338
+   ]
+  },
+  {
+   "name": "B14",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 114.21259842519684,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 4.921259842519685,
+    "mid_in": 6.889763779527559
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 16,
+     "support": "end"
+    }
+   ],
+   "group": "B14,B18,B20,B24"
+  },
+  {
+   "name": "B18",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 114.21259842519684,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 4.921259842519685,
+    "mid_in": 6.889763779527559
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 16,
+     "support": "end"
+    }
+   ],
+   "group": "B14,B18,B20,B24"
+  },
+  {
+   "name": "B20",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 114.21259842519684,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 4.921259842519685,
+    "mid_in": 6.889763779527559
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 16,
+     "support": "end"
+    }
+   ],
+   "group": "B14,B18,B20,B24"
+  },
+  {
+   "name": "B24",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 114.21259842519684,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 4.921259842519685,
+    "mid_in": 6.889763779527559
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 16,
+     "support": "end"
+    }
+   ],
+   "group": "B14,B18,B20,B24"
+  },
+  {
+   "name": "B15",
+   "b_in": 5.905511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 26.41732283464567,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 12
+    }
+   ],
+   "group": "B15,B17,B21,B23,B47"
+  },
+  {
+   "name": "B21",
+   "b_in": 5.905511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 26.41732283464567,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 12
+    }
+   ],
+   "group": "B15,B17,B21,B23,B47"
+  },
+  {
+   "name": "B17",
+   "b_in": 5.905511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 89.40944881889763,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 12
+    }
+   ],
+   "group": "B15,B17,B21,B23,B47"
+  },
+  {
+   "name": "B23",
+   "b_in": 5.905511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 103.97637795275591,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 12
+    }
+   ],
+   "group": "B15,B17,B21,B23,B47"
+  },
+  {
+   "name": "B47",
+   "b_in": 5.905511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 86.61417322834646,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 12
+    }
+   ],
+   "group": "B15,B17,B21,B23,B47"
+  },
+  {
+   "name": "B16",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 220.5511811023622,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 3,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 3,
+     "dia": 12
+    }
+   ],
+   "group": "B16,B22",
+   "spans_in": [
+    84.68503937007874,
+    135.86614173228347
+   ]
+  },
+  {
+   "name": "B22",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 220.5511811023622,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 3,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 3,
+     "dia": 12
+    }
+   ],
+   "group": "B16,B22",
+   "spans_in": [
+    84.68503937007874,
+    135.86614173228347
+   ]
+  },
+  {
+   "name": "B19",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 89.40944881889763,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 12
+    }
+   ],
+   "group": "B19,B49"
+  },
+  {
+   "name": "B49",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 68.50393700787401,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 12
+    }
+   ],
+   "group": "B19,B49"
+  },
+  {
+   "name": "B38",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 113.03149606299212,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 4.921259842519685,
+    "mid_in": 6.889763779527559
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 12,
+     "support": "end"
+    }
+   ],
+   "group": "B38,B39,B59,B60"
+  },
+  {
+   "name": "B39",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 113.03149606299212,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 4.921259842519685,
+    "mid_in": 6.889763779527559
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 12,
+     "support": "end"
+    }
+   ],
+   "group": "B38,B39,B59,B60"
+  },
+  {
+   "name": "B59",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 113.03149606299212,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 4.921259842519685,
+    "mid_in": 6.889763779527559
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 12,
+     "support": "end"
+    }
+   ],
+   "group": "B38,B39,B59,B60"
+  },
+  {
+   "name": "B60",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 113.03149606299212,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 4.921259842519685,
+    "mid_in": 6.889763779527559
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 12,
+     "support": "end"
+    }
+   ],
+   "group": "B38,B39,B59,B60"
+  },
+  {
+   "name": "B40",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 42.16535433070866,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 3,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 3,
+     "dia": 12
+    }
+   ],
+   "group": "B40,B41,B57,B58"
+  },
+  {
+   "name": "B41",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 42.16535433070866,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 3,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 3,
+     "dia": 12
+    }
+   ],
+   "group": "B40,B41,B57,B58"
+  },
+  {
+   "name": "B57",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 42.125984251968504,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 3,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 3,
+     "dia": 12
+    }
+   ],
+   "group": "B40,B41,B57,B58"
+  },
+  {
+   "name": "B58",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 42.16535433070866,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 3,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 3,
+     "dia": 12
+    }
+   ],
+   "group": "B40,B41,B57,B58"
+  },
+  {
+   "name": "B44",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 153.58267716535434,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Top through",
+     "nos": 3,
+     "dia": 16
+    }
+   ],
+   "group": "B44,B45,B53,B54"
+  },
+  {
+   "name": "B45",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 153.58267716535434,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Top through",
+     "nos": 3,
+     "dia": 16
+    }
+   ],
+   "group": "B44,B45,B53,B54"
+  },
+  {
+   "name": "B53",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 153.58267716535434,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Top through",
+     "nos": 3,
+     "dia": 16
+    }
+   ],
+   "group": "B44,B45,B53,B54"
+  },
+  {
+   "name": "B54",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 153.58267716535434,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Top through",
+     "nos": 3,
+     "dia": 16
+    }
+   ],
+   "group": "B44,B45,B53,B54"
+  },
+  {
+   "name": "B46",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 167.4015748031496,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 3,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 3,
+     "dia": 12
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "end"
+    }
+   ],
+   "group": "B46,B50"
+  },
+  {
+   "name": "B50",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 167.4015748031496,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 3,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 3,
+     "dia": 12
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "end"
+    }
+   ],
+   "group": "B46,B50"
+  },
+  {
+   "name": "B48",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 167.4015748031496,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 16,
+     "support": "conti"
+    }
+   ],
+   "group": "B48,B51,B52,B59(B26?)"
+  },
+  {
+   "name": "B51",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 167.4015748031496,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 16,
+     "support": "conti"
+    }
+   ],
+   "group": "B48,B51,B52,B59(B26?)"
+  },
+  {
+   "name": "B52",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 74.80314960629921,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 16,
+     "support": "conti"
+    }
+   ],
+   "group": "B48,B51,B52,B59(B26?)"
+  },
+  {
+   "name": "B26",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 133.89763779527559,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 3.937007874015748,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Bottom extra",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 16,
+     "support": "conti"
+    }
+   ],
+   "group": "B48,B51,B52,B59(B26?)"
+  },
+  {
+   "name": "B61",
+   "b_in": 9.05511811023622,
+   "D_in": 30.708661417322833,
+   "clear_in": 133.89763779527559,
+   "kind": "S",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 12
+    },
+    {
+     "role": "Top through",
+     "nos": 2,
+     "dia": 12
+    }
+   ],
+   "group": "B61 (stair sheet)"
+  },
+  {
+   "name": "B38A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  },
+  {
+   "name": "B39A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  },
+  {
+   "name": "B59A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  },
+  {
+   "name": "B60A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  },
+  {
+   "name": "B42A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  },
+  {
+   "name": "B43A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  },
+  {
+   "name": "B55A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  },
+  {
+   "name": "B56A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  },
+  {
+   "name": "B44A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  },
+  {
+   "name": "B45A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  },
+  {
+   "name": "B53A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  },
+  {
+   "name": "B54A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  },
+  {
+   "name": "B46A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  },
+  {
+   "name": "B48A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  },
+  {
+   "name": "B50A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  },
+  {
+   "name": "B51A",
+   "b_in": 9.05511811023622,
+   "D_in": 23.62204724409449,
+   "clear_in": 29.52755905511811,
+   "kind": "C",
+   "stirrup": {
+    "dia": 8,
+    "end_in": 5.905511811023622,
+    "mid_in": 5.905511811023622
+   },
+   "bars": [
+    {
+     "role": "Bottom through",
+     "nos": 2,
+     "dia": 16
+    },
+    {
+     "role": "Top main",
+     "nos": 2,
+     "dia": 10
+    },
+    {
+     "role": "Extra top @ support",
+     "nos": 2,
+     "dia": 10,
+     "support": "conti"
+    }
+   ],
+   "group": "16 cantilever \"A\" beams"
+  }
+ ],
+ "chajja": null,
+ "slab": {
+  "panels": [
+   {
+    "name": "Balcony 1 (S3, 225 sunk)",
+    "mark": "S3",
+    "area_sqft": 14.782293453475797,
+    "count": 4,
+    "bars": [
+     {
+      "vertical": true,
+      "dia": 8,
+      "sp": 5.905511811023622,
+      "length_in": 20.47244094488189,
+      "width_in": 103.97637795275591,
+      "nos": 18,
+      "source": "slab schedule"
+     },
+     {
+      "vertical": false,
+      "dia": 8,
+      "sp": 7.874015748031496,
+      "length_in": 103.97637795275591,
+      "width_in": 20.47244094488189,
+      "nos": 3,
+      "source": "slab schedule"
+     }
+    ]
+   },
+   {
+    "name": "Balcony 2 (S3, 225 sunk)",
+    "mark": "S3",
+    "area_sqft": 14.782293453475797,
+    "count": 4,
+    "bars": [
+     {
+      "vertical": true,
+      "dia": 8,
+      "sp": 5.905511811023622,
+      "length_in": 20.47244094488189,
+      "width_in": 103.97637795275591,
+      "nos": 18,
+      "source": "slab schedule"
+     },
+     {
+      "vertical": false,
+      "dia": 8,
+      "sp": 7.874015748031496,
+      "length_in": 103.97637795275591,
+      "width_in": 20.47244094488189,
+      "nos": 3,
+      "source": "slab schedule"
+     }
+    ]
+   },
+   {
+    "name": "Bedroom (S1)",
+    "mark": "S1",
+    "area_sqft": 89.29073795647592,
+    "count": 4,
+    "bars": [
+     {
+      "vertical": true,
+      "dia": 8,
+      "sp": 5.905511811023622,
+      "length_in": 103.97637795275591,
+      "width_in": 123.66141732283464,
+      "nos": 21,
+      "source": "slab schedule"
+     },
+     {
+      "vertical": false,
+      "dia": 8,
+      "sp": 5.905511811023622,
+      "length_in": 123.66141732283464,
+      "width_in": 103.97637795275591,
+      "nos": 18,
+      "source": "slab schedule"
+     }
+    ]
+   },
+   {
+    "name": "Room beside bedroom (S1)",
+    "mark": "S1",
+    "area_sqft": 74.41458320416642,
+    "count": 4,
+    "bars": [
+     {
+      "vertical": true,
+      "dia": 8,
+      "sp": 5.905511811023622,
+      "length_in": 86.65354330708661,
+      "width_in": 123.66141732283464,
+      "nos": 21,
+      "source": "slab schedule"
+     },
+     {
+      "vertical": false,
+      "dia": 8,
+      "sp": 5.905511811023622,
+      "length_in": 123.66141732283464,
+      "width_in": 86.65354330708661,
+      "nos": 15,
+      "source": "slab schedule"
+     }
+    ]
+   },
+   {
+    "name": "Living room (S1)",
+    "mark": "S1",
+    "area_sqft": 127.9236933473867,
+    "count": 4,
+    "bars": [
+     {
+      "vertical": true,
+      "dia": 8,
+      "sp": 5.905511811023622,
+      "length_in": 103.97637795275591,
+      "width_in": 177.16535433070865,
+      "nos": 31,
+      "source": "slab schedule"
+     },
+     {
+      "vertical": false,
+      "dia": 8,
+      "sp": 5.905511811023622,
+      "length_in": 177.16535433070865,
+      "width_in": 103.97637795275591,
+      "nos": 18,
+      "source": "slab schedule"
+     }
+    ]
+   },
+   {
+    "name": "Toilet block (S3, 250 sunk)",
+    "mark": "S3",
+    "area_sqft": 36.55575748651498,
+    "count": 4,
+    "bars": [
+     {
+      "vertical": true,
+      "dia": 8,
+      "sp": 5.905511811023622,
+      "length_in": 42.16535433070866,
+      "width_in": 124.84251968503936,
+      "nos": 22,
+      "source": "slab schedule"
+     },
+     {
+      "vertical": false,
+      "dia": 8,
+      "sp": 7.874015748031496,
+      "length_in": 124.84251968503936,
+      "width_in": 42.16535433070866,
+      "nos": 6,
+      "source": "slab schedule"
+     }
+    ]
+   },
+   {
+    "name": "Core lobby N (S2)",
+    "mark": "S2",
+    "area_sqft": 50.20440665881332,
+    "count": 1,
+    "bars": [
+     {
+      "vertical": true,
+      "dia": 8,
+      "sp": 4.921259842519685,
+      "length_in": 53.976377952755904,
+      "width_in": 133.93700787401573,
+      "nos": 28,
+      "source": "slab schedule"
+     },
+     {
+      "vertical": false,
+      "dia": 8,
+      "sp": 5.905511811023622,
+      "length_in": 133.93700787401573,
+      "width_in": 53.976377952755904,
+      "nos": 10,
+      "source": "slab schedule"
+     }
+    ]
+   },
+   {
+    "name": "Core lobby mid (S2)",
+    "mark": "S2",
+    "area_sqft": 70.6465579597826,
+    "count": 1,
+    "bars": [
+     {
+      "vertical": true,
+      "dia": 8,
+      "sp": 4.921259842519685,
+      "length_in": 68.50393700787401,
+      "width_in": 148.50393700787401,
+      "nos": 31,
+      "source": "slab schedule"
+     },
+     {
+      "vertical": false,
+      "dia": 8,
+      "sp": 5.905511811023622,
+      "length_in": 148.50393700787401,
+      "width_in": 68.50393700787401,
+      "nos": 12,
+      "source": "slab schedule"
+     }
+    ]
+   },
+   {
+    "name": "Core lobby S (S2)",
+    "mark": "S2",
+    "area_sqft": 44.711583173166346,
+    "count": 1,
+    "bars": [
+     {
+      "vertical": true,
+      "dia": 8,
+      "sp": 4.921259842519685,
+      "length_in": 48.07086614173228,
+      "width_in": 133.93700787401573,
+      "nos": 28,
+      "source": "slab schedule"
+     },
+     {
+      "vertical": false,
+      "dia": 8,
+      "sp": 5.905511811023622,
+      "length_in": 133.93700787401573,
+      "width_in": 48.07086614173228,
+      "nos": 9,
+      "source": "slab schedule"
+     }
+    ]
+   },
+   {
+    "name": "SC1 on B11",
+    "mark": "SC1",
+    "area_sqft": 27.456044495422326,
+    "count": 1,
+    "bars": [
+     {
+      "vertical": true,
+      "dia": 8,
+      "sp": 5.905511811023622,
+      "length_in": 29.52755905511811,
+      "width_in": 133.89763779527559,
+      "nos": 23,
+      "source": "slab schedule",
+      "extra_mm": 500
+     },
+     {
+      "vertical": false,
+      "dia": 8,
+      "sp": 7.874015748031496,
+      "length_in": 133.89763779527559,
+      "width_in": 29.52755905511811,
+      "nos": 4,
+      "source": "slab schedule",
+      "extra_mm": 0
+     }
+    ]
+   },
+   {
+    "name": "SC1 on B14/B18/B20/B24",
+    "mark": "SC1",
+    "area_sqft": 5.166677000020667,
+    "count": 4,
+    "bars": [
+     {
+      "vertical": true,
+      "dia": 8,
+      "sp": 5.905511811023622,
+      "length_in": 11.811023622047244,
+      "width_in": 62.99212598425197,
+      "nos": 11,
+      "source": "slab schedule",
+      "extra_mm": 500
+     },
+     {
+      "vertical": false,
+      "dia": 8,
+      "sp": 7.874015748031496,
+      "length_in": 62.99212598425197,
+      "width_in": 11.811023622047244,
+      "nos": 2,
+      "source": "slab schedule",
+      "extra_mm": 0
+     }
+    ]
+   },
+   {
+    "name": "SC1 on B61",
+    "mark": "SC1",
+    "area_sqft": 5.812511625023251,
+    "count": 2,
+    "bars": [
+     {
+      "vertical": true,
+      "dia": 8,
+      "sp": 5.905511811023622,
+      "length_in": 17.716535433070867,
+      "width_in": 47.24409448818898,
+      "nos": 9,
+      "source": "slab schedule",
+      "extra_mm": 500
+     },
+     {
+      "vertical": false,
+      "dia": 8,
+      "sp": 7.874015748031496,
+      "length_in": 47.24409448818898,
+      "width_in": 17.716535433070867,
+      "nos": 3,
+      "source": "slab schedule",
+      "extra_mm": 0
+     }
+    ]
+   }
+  ],
+  "concrete": "panels",
+  "top_method": "none",
+  "staircase_sqft": 0,
+  "lift_sqft": 0,
+  "ducts_sqft": 0
+ }
+}

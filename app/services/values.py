@@ -46,6 +46,23 @@ REGISTRY: tuple[Value, ...] = (
           6, 16, 'Stirrup cut length.'),
     Value('cant_hook_d', 'Cantilever bar end hook', '× bar dia', D, CONVENTIONS['cant_hook_d'], True, 6, 20,
           'Cantilever top and bottom bar lengths.'),
+    # How the consultant details bars, where the drawing doesn't say (defaults: pilot 2's method; Building 2 sets
+    # its own). Standard values: shown in Values we need, not each needing a tick.
+    *(Value(k, lbl, u, D, CONVENTIONS[k], False, lo, hi, why) for k, lbl, u, lo, hi, why in (
+        ('stirrup_zone_D', 'Closer stirrup zone at each end (0 = end thirds)', '× beam depth', 0, 4,
+         'Stirrup count: closer spacing over min(k·D, L/2) at each end; 0 keeps the end thirds.'),
+        ('cant_top_L', 'Cantilever top bar: × overhang', '× L', 1, 3, 'Cantilever top bar length.'),
+        ('cant_top_b', 'Cantilever top bar: + support width', '× b', 0, 1, 'Cantilever top bar length.'),
+        ('cant_top_mm', 'Cantilever top bar: bend down at the tip', 'mm', 0, 600, 'Cantilever top bar length.'),
+        ('cant_bot_b', 'Cantilever bottom bar: + support width', '× b', 0, 1, 'Cantilever bottom bar length.'),
+        ('cant_bot_hook_d', 'Cantilever bottom bar anchorage', '× bar dia', 0, 80, 'Cantilever bottom bar length.'),
+        ('cant_extra_top_full', 'Cantilever extra top bars run the full overhang', 'yes = 1', 0, 1,
+         'Cantilever extra top bar length (full overhang + Ld, or as over a support).'),
+        ('support_w_mm', 'Support width for extra top bars over interior supports', 'mm', 0, 900,
+         'Extra top bars marked over an interior support: L/3 each side + this.'),
+        ('slab_bar_extra_mm', 'Slab bar extra length (anchorage + crank)', 'mm', 0, 1000,
+         'Added to every slab bar read panel by panel.'),
+    )),
     Value('slab_bot_sp_in', 'Slab bottom bar spacing (avg, both ways)', 'in', S, 8, True, 3, 18, 'Slab bottom mesh.'),
     Value('slab_top_sp_in', 'Slab top bar spacing over beams (avg)', 'in', S, 8, True, 3, 18, 'Slab top bars.'),
     Value('slab_top_ext_in', 'Slab top bar extension each side of beam', 'in', S, 30, True, 6, 96, 'Slab top bars.'),

@@ -1,0 +1,71 @@
+[
+ {
+  "id": "I1",
+  "severity": "high",
+  "kind": "Unclear on drawing",
+  "title": "Beam B26 is on the plan but not in the beam schedule",
+  "detail": "Row \"B48, B51, B52, B59\" lists B59, which is also in row \"B38, B39, B59, B60\". B26 is assumed to be the beam meant (230×600, as B48).",
+  "affects": "B26 bars, beam steel",
+  "assumption": "B26 = B48 group",
+  "ask": "Confirm which row B26 belongs to, and the correct beam list of row \"B48, B51, B52, B59\".",
+  "beams": [
+   "B26",
+   "B59"
+  ]
+ },
+ {
+  "id": "I2",
+  "severity": "medium",
+  "kind": "Conflict between drawings",
+  "title": "Sunk slab depth differs between structural and architectural sheets",
+  "detail": "The structural legend shows 225 mm and 250 mm sunk; the architectural sheets say 350 mm sunk at WCs.",
+  "affects": "Sunk slab concrete and filling",
+  "assumption": null,
+  "ask": "Confirm the sunk depth at WCs and balconies.",
+  "beams": []
+ },
+ {
+  "id": "I3",
+  "severity": "high",
+  "kind": "Missing on drawing",
+  "title": "Beam and slab clear cover not stated",
+  "detail": "Only the foundation cover (50 mm) is given. 25 mm is assumed for beams and 20 mm for slabs.",
+  "affects": "Stirrup cut length",
+  "assumption": "Beam cover 25 mm",
+  "ask": "Confirm the clear cover for beams and slabs.",
+  "beams": []
+ },
+ {
+  "id": "I4",
+  "severity": "medium",
+  "kind": "Unclear on drawing",
+  "title": "Panels marked with a cross treated as openings",
+  "detail": "Panels marked X are taken as ducts or openings with no slab; the strip between C15 and the lift (about 0.7 × 1.9 m) is also taken as open.",
+  "affects": "Slab area, concrete and steel",
+  "assumption": "No slab in X panels",
+  "ask": "Confirm the X panels and the strip by C15 are open.",
+  "beams": []
+ },
+ {
+  "id": "I5",
+  "severity": "medium",
+  "kind": "Missing on drawing",
+  "title": "Slab top bars at supports not detailed",
+  "detail": "Top bars over beams and corner (torsion) steel are not shown; only the crank on alternate bottom bars covers them. The real bar schedule will be slightly higher.",
+  "affects": "Slab steel",
+  "assumption": "No slab top bars counted",
+  "ask": "Ask for the slab top reinforcement at supports and corners.",
+  "beams": []
+ },
+ {
+  "id": "I6",
+  "severity": "low",
+  "kind": "Conflict between drawings",
+  "title": "Location reads Tal. Khalapur (structural) and Tal. Panvel (architectural)",
+  "detail": "The title blocks disagree on the taluka.",
+  "affects": null,
+  "assumption": null,
+  "ask": "Confirm the site address for the record.",
+  "beams": []
+ }
+]

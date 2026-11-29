@@ -53,7 +53,7 @@ export function elevation(beam, a) {
   const pos = [];
   if (cant) { for (let i = 0; i < st.nos; i++) pos.push(50 + i * se); }
   else {
-    const z = L / 3;
+    const z = zoneOf(a, beam, L);
     for (let x = 50; x <= z; x += se) { pos.push(x); pos.push(L - x); }
     for (let x = z + sm / 2; x < 2 * z; x += sm) pos.push(x);
   }
@@ -103,11 +103,11 @@ export function elevation(beam, a) {
   place(dns, dy, 1); dy += dns.length * 17 + 14;
   dim(0, L, dy, `${cant ? 'OVERHANG' : 'CLEAR SPAN'} ${fx(L)} (${ftin(L)})`); dy += 26;
   if (!cant) {
-    const z = L / 3;
-    dim(0, z, dy, `@${fx(se)} (${st.spacing.end_in}″)`); dim(z, 2 * z, dy, `@${fx(sm)} (${st.spacing.mid_in}″)`); dim(2 * z, L, dy, `@${fx(se)} (${st.spacing.end_in}″)`); dy += 26;
+    const z = zoneOf(a, beam, L);
+    dim(0, z, dy, `@${fx(se)}${ins(st.spacing.end_in)}`); dim(z, 2 * z, dy, `@${fx(sm)}${ins(st.spacing.mid_in)}`); dim(2 * z, L, dy, `@${fx(se)}${ins(st.spacing.end_in)}`); dy += 26;
     if (beam.bars.some(x => x.role === 'Bottom extra')) { const al = a.extra_bot_frac; dim((1 - al) / 2 * L, (1 + al) / 2 * L, dy, `${al}L = ${fx(al * L)} extra bottom`); dy += 26; }
     dim(-a.ld_factor * maxTopD, 0, 50, `Ld ${fx(a.ld_factor * maxTopD)}`);
-  } else { dim(0, L, dy, `stirrups @${fx(se)} (${st.spacing.end_in}″) · ${st.nos} nos`); dy += 26; }
+  } else { dim(0, L, dy, `stirrups @${fx(se)}${ins(st.spacing.end_in)} · ${st.nos} nos`); dy += 26; }
   if (!cant) {
     const xa = X(L * 0.06), xb = X(L / 2 - 0.04 * L);
     for (const [xc, n] of [[xa, 'A'], [xb, 'B']]) { line(xc, top - 4, xc, bot + 18, 's-cut'); text(xc, bot + 32, n, 's-h', 'middle'); }
@@ -146,3 +146,12 @@ export function sections(beam, a) {
   const H = D * s + 70;
   return `<svg viewBox="0 0 ${cant ? 300 : 520} ${H}" role="img" aria-label="Sections of ${beam.name}" style="max-width:${cant ? 300 : 520}px">${A}${B}</svg>`;
 }
+
+// Closer stirrups over the end thirds, or over min(k·D, L/2) at each end when the project details them that way
+// (Building 2: "@ 100 at 2D & 150 for rest"). Two-span beams are drawn as one elevation, zones at its ends.
+function zoneOf(a, beam, L) {
+  const k = a.stirrup_zone_D || 0;
+  return k ? Math.min(k * beam.D_in * 25.4, L / 2) : L / 3;
+}
+// The inch figure beside a spacing in mm, only when the drawing gave inches (a whole or half inch).
+function ins(x) { return Math.abs(x * 2 - Math.round(x * 2)) < 0.02 ? ` (${+x.toFixed(1)}″)` : ''; }
