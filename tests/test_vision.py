@@ -175,3 +175,16 @@ def test_crop_margin_and_size():
     w, h = Image.open(__import__('io').BytesIO(png)).size
     assert max(w, h) == vision.CROP_MAX_PX                                          # (160 + 48) pt at 600 dpi, scaled down
     assert abs(w / h - (160 + 2 * vision.PAD_X_PT) / (50 + 2 * vision.PAD_Y_PT)) < 0.01
+
+
+def test_replay_falls_back_to_the_elevation_name():
+    """Linux CI renders the same crop to different PNG bytes than the Mac it was recorded on: replay by sheet and
+    elevation when the hash misses."""
+    rec = json.loads(next(vision.FIXTURES.glob(f'*-{vision.PROMPT_VERSION}.json')).read_text())
+    other = base64.standard_b64encode(b'not the recorded crop').decode()
+    msg = [dict(content=[dict(type='image', source=dict(data=other))])]
+    c = vision.ReplayClient()
+    with pytest.raises(vision.ReplayMiss):
+        c.parse(model=rec['model'], messages=msg)
+    c.expect(rec['sheet'], rec['elevation'])
+    assert c.parse(model=rec['model'], messages=msg).usage.input_tokens == rec['input_tokens']
