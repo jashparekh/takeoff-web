@@ -103,6 +103,9 @@ class Floor(Base):
     typical_count: Mapped[int] = mapped_column(Integer, default=1)    # "typical floor × n"
     sort: Mapped[int] = mapped_column(Integer, default=0)
     measured: Mapped[bool] = mapped_column(Boolean, default=False)    # drawings received and read
+    # A floor with no drawings of its own that repeats a measured floor (pilot: third floor = second floor). Counted
+    # with that floor's quantities; cleared if the measured floor is deleted.
+    same_as_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey('floors.id', ondelete='SET NULL'))
     # Interim: {beams[], chajja{}, slab{}} as in inputs.json. Replaced by members/bars in M2–M3.
     structure_json: Mapped[dict | None] = mapped_column(Json)
     building: Mapped[Building] = relationship(back_populates='floors')

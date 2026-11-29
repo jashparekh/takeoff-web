@@ -316,7 +316,38 @@ class Calc:
                 Step('Cement', 'concrete × cement content / bag weight',
                      f"{conc:.2f} × {a['cement_kg_m3']:g} / {a['bag_kg']:g}", bags, 'bags').json(),
             ])
+        if self.inputs.get('scope'):
+            summary['project'] = self.project(summary, self.inputs['scope'])
         return dict(assumptions=a, summary=summary, beams=beams, members=list(merged.values()), chajja=cb, slab=slab)
+
+    def project(self, s: dict, scope: dict) -> dict:
+        """Measured floors × typical floors × identical buildings (plan M6). Floors with no drawings are listed as not
+        counted; nothing is estimated for them."""
+        rows = []
+        for c in scope.get('counted', []):
+            n = c.get('typical_count', 1) * c.get('copies', 1)
+            rows.append(dict(c, floors=n))
+        m = sum(r['floors'] for r in rows) or 1
+        who = ' + '.join(f"{r.get('typical_count', 1)} × {r.get('copies', 1)}" for r in rows)   # floors named in `counted`
+        cost = s['steel_cost'] + s['rmc_cost']
+        steps = [
+            Step('Floors counted', 'typical floors × identical buildings', who or '1', m, 'floors').json(),
+            Step('Steel incl. wastage', 'one floor × floors counted', f"{s['steel_with_wastage_kg']:,.0f} × {m}",
+                 s['steel_with_wastage_kg'] * m, 'kg').json(),
+            Step('Concrete incl. wastage', 'one floor × floors counted', f"{s['concrete_m3']:.2f} × {m}",
+                 s['concrete_m3'] * m, 'm³').json(),
+            Step('Cement', 'one floor × floors counted', f"{s['cement_bags']:.0f} × {m}", s['cement_bags'] * m,
+                 'bags').json(),
+            Step('Steel + ready-mix cost', '(steel cost + ready-mix cost) × floors counted',
+                 f"({s['steel_cost']:,.0f} + {s['rmc_cost']:,.0f}) × {m}", cost * m, '₹').json(),
+        ]
+        return dict(floors=m, counted=rows, not_counted=scope.get('not_counted', []),
+                    steel_with_wastage_kg=s['steel_with_wastage_kg'] * m, concrete_m3=s['concrete_m3'] * m,
+                    cement_bags=s['cement_bags'] * m, steel_cost=s['steel_cost'] * m, rmc_cost=s['rmc_cost'] * m,
+                    cost=cost * m, floor_sqft=s['floor_sqft'] * m,
+                    by_dia=[dict(dia=r['dia'], with_wastage=r['with_wastage'] * m, cost=r['cost'] * m)
+                            for r in s['by_dia']],
+                    steps=steps)
 
 
 def base_name(n: str) -> str:

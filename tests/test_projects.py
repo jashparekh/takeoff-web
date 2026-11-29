@@ -73,8 +73,8 @@ def test_create_project(client, session):
     strip = lambda d: {k: v for k, v in d.items() if k != 'id'}                     # noqa: E731
     assert [dict(strip(b), floors=[strip(f) for f in b['floors']]) for b in p['buildings']] == [
         dict(name='Villa type A', copies=6, floors=[
-            dict(name='Ground', level_m=0, typical_count=1, measured=False),
-            dict(name='First', level_m=3.15, typical_count=1, measured=False)])]
+            dict(name='Ground', level_m=0, height_m=None, typical_count=1, measured=False, same_as=None),
+            dict(name='First', level_m=3.15, height_m=3.15, typical_count=1, measured=False, same_as=None)])]
     assert p['model'] is None and p['beams_input'] == []
     c = client.post('/api/projects/shanti-nagar-villas/calculate', json={})
     assert c.status_code == 409 and 'No measured floor' in c.json()['detail']
