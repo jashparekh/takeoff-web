@@ -10,7 +10,8 @@ from __future__ import annotations
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..db.models import Building, Floor, Member, Project, Sheet
+from ..db.models import BeamSpec, Building, Floor, Member, Project, Sheet
+from .revisions import live
 
 DISPLAY_DEPTH_IN = 18          # only for drawing a beam whose depth is not known yet; never used in quantities
 DISPLAY_FLOOR_H = 3.0          # m, when floor levels are not given
@@ -52,12 +53,19 @@ def build_model(db: Session, p: Project) -> dict | None:
     k = 0.0254 / s.pt_per_in
     M = lambda x, y: [round((x - ox) * k, 3), round((y - oy) * k, 3)]                # noqa: E731
     fl, idx, h = floors(db, p, s.floor_id)
+    # Sizes from the beam schedule where the plan's label gives none (Building 2's labels are names only).
+    spec = {b.name: b for b in db.scalars(select(BeamSpec).where(
+        BeamSpec.project_id == p.id, BeamSpec.status != 'rejected', BeamSpec.duplicate_of.is_(None),
+        BeamSpec.sheet_id.in_(live())))}
+    size = lambda m: spec.get(m.name) or spec.get((m.name or '').split('-')[0])                 # noqa: E731
     return dict(
         units='m', source=f'{s.drg_no or "beam layout"} (read from the drawing)', m_per_pt=k, origin_pt=[ox, oy],
         size=M(max(xs), max(ys)), sheet_id=str(s.id), from_members=True,
         beams=[dict(name=m.name, vertical=bool(m.vertical), p1=M(m.x1, m.y1), p2=M(m.x2, m.y2),
-                    cant='-cant' in (m.name or ''), b_in=m.label_b_in or m.b_in,
-                    D_in=m.label_d_in or DISPLAY_DEPTH_IN, depth_known=m.label_d_in is not None,
+                    cant='-cant' in (m.name or ''),
+                    b_in=m.label_b_in or (size(m).b_in if size(m) and size(m).b_in else m.b_in),
+                    D_in=m.label_d_in or (size(m).D_in if size(m) and size(m).D_in else DISPLAY_DEPTH_IN),
+                    depth_known=m.label_d_in is not None or bool(size(m) and size(m).D_in),
                     status=m.status, member_id=str(m.id)) for m in beams],
         columns=[dict(c=M((m.x1 + m.x2) / 2, (m.y1 + m.y2) / 2), w=round((m.x2 - m.x1) * k, 3),
                       d=round((m.y2 - m.y1) * k, 3), member_id=str(m.id)) for m in cols],

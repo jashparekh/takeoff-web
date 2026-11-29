@@ -309,8 +309,20 @@ area + 40" (`LAYOUT_VERSION` 8). Scale: the plan has one dimension; the workbook
 as in the workbook plus 12 of its 16 "A" cantilevers under the span's name (B42-cant = B42A), 30 columns, floor plate
 2,839 sq ft → the 3D model. Not yet: classify takes "A-101" (the architect's address, the only text in the PDF) as
 the drawing number and finds no type or floor (the title block is outlines: needs the OCR fallback); labels carry no
-sizes (in the tabular schedule, not read yet), so 3D depths are display depths; cantilevers are named B42A on this
-drawing; one label read "B6O".
+sizes (they are in the tabular schedule), cantilevers are named B42A on this drawing; one label read "B6O".
+Tabular beam schedule (`app/pipeline/schedule_table.py`, `SCHEDULE_VERSION` 2): the grid from the drawing's lines
+(horizontal lines sharing their ends; header ends at a double line; columns = near-vertical lines crossing half the
+table — one on ND/41-06 runs 1.1 pt off vertical), columns named from header text (most specific first), each cell
+OCR'd from the lettering render. AutoCAD's single-stroke font is a hairline, so bar and size cells are read three
+ways (strokes thickened 3/5/7 px, the last two digits/T/- only) and the parsed values voted ("53"→3, "2350"→230,
+"167"→16 T); names come from the thinnest reading (thickening turns 3 into 5) and a name the plan lacks is repaired
+when dropping one digit gives exactly one plan name no other row has ("B335"→B33). Interior-support extra bars are
+written L.H.S. and R.H.S. (the same bars, counted once); `bars.support` (migration 0016) carries conti/end to the
+engine and through Review. The schedule stage reads tables on beam layout sheets too (after the layout, so the plan's
+names are known; a layout without a beam table is left alone); "at 2D" sets `stirrup_zone_D` as read from the drawing.
+ND/41-06: 16 rows, 75 beams, every one fully right against the workbook (size, bars with support, stirrups,
+cantilever); missing only B26 (not in the schedule, I1) and B61 (staircase sheet); B59 is in two rows (noted, first
+used). The 3D model takes sizes from the schedule where a label has none.
 
 ## Status and next steps
 1. Deploy on DigitalOcean App Platform from `.do/app.yaml` (region blr, Dockerfile, managed Postgres `takeoff-db`,

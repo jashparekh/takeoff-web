@@ -76,6 +76,11 @@ async def calibrate(ctx, sheet_id: str):
 
 async def layout(ctx, sheet_id: str):
     await run(ctx, stages.layout, sheet_id)
+    with session_factory()() as db:              # a beam schedule table on the layout sheet itself (Building 2)
+        s = db.get(Sheet, sheet_id)
+        todo = s is not None and s.sheet_type == 'beam_layout' and s.schedule_version != stages.SCHEDULE_VERSION
+    if todo:
+        await ctx['redis'].enqueue_job('schedule', sheet_id, _job_id=f'schedule:{sheet_id}')
 
 
 async def slab(ctx, sheet_id: str):
@@ -121,6 +126,9 @@ def stale_work(db, at) -> tuple[list, list]:
         (Sheet.slab_version.is_(None)) | (Sheet.slab_version != stages.SLAB_VERSION))))
     unlaid |= set(db.scalars(select(Sheet.id).where(       # schedules: read by the 'schedule' stage, same queue slot
         Sheet.sheet_type == 'beam_schedule',
+        (Sheet.schedule_version.is_(None)) | (Sheet.schedule_version != stages.SCHEDULE_VERSION))))
+    unlaid |= set(db.scalars(select(Sheet.id).where(       # layouts read, their schedule table (if any) not yet
+        Sheet.sheet_type == 'beam_layout', Sheet.layout_version == stages.LAYOUT_VERSION,
         (Sheet.schedule_version.is_(None)) | (Sheet.schedule_version != stages.SCHEDULE_VERSION))))
     for j in db.scalars(select(Job).where(Job.status == 'running', Job.started_at < dead)):
         {'ingest': ups, 'render': shs, 'classify': unread, 'calibrate': unscaled, 'layout': unlaid,
