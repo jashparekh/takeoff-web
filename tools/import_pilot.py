@@ -99,8 +99,10 @@ def main(argv: list[str] | None = None) -> None:
     args = ap.parse_args(argv)
     with session_factory()() as s, s.begin():
         p = import_pilot(s, args.slug, args.replace)
-    print(f'Imported {p.slug}: {len(p.assumptions)} assumptions, {len(p.issues)} issues, '
-          f'{sum(len(b.floors) for b in p.buildings)} floors')
+        s.refresh(p)
+        msg = (f'Imported {p.slug}: {len(p.assumptions)} assumptions, {len(p.issues)} issues, '
+               f'{sum(len(b.floors) for b in p.buildings)} floors')
+    print(msg)
 
 
 if __name__ == '__main__':
