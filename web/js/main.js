@@ -34,7 +34,7 @@ async function boot() {
 async function openProject(pid) {
   if (PID === pid && S.project) return;
   PID = pid; P = `#p/${encodeURIComponent(pid)}/`;
-  S.project = S.calc = S.base = S.run = null;
+  S.project = S.calc = S.base = S.baseFull = S.calcFull = S.run = null;
   S.overrides = store.get(`ovr:${PID}`, {});
   const project = await api(`/api/projects/${PID}`);
   if (PID !== pid) return;
@@ -43,10 +43,33 @@ async function openProject(pid) {
   if (project.latest_run) {                  // results come from the latest saved run; the live calculation is the what-if
     const r = await api(`/api/projects/${PID}/runs/latest`);
     if (PID !== pid) return;
-    S.base = r.results; S.run = r.run;
-    S.calc = project.ready && Object.keys(S.overrides).length ? await api(`/api/projects/${PID}/calculate`, { overrides: S.overrides }) : S.base;
-    index();
+    S.baseFull = r.results; S.run = r.run;
+    S.calcFull = project.ready && Object.keys(S.overrides).length ? await api(`/api/projects/${PID}/calculate`, { overrides: S.overrides }) : S.baseFull;
+    S.floor = store.get(`floor:${PID}`, null);
+    applyFloor();
   }
+}
+
+/* Several measured floors: results carry each floor's own under `per_floor`; the views show the chosen floor, and the
+   whole-project totals (summary.project) always add every floor up. */
+function floorOf(full) {
+  const pf = full?.per_floor;
+  if (!pf?.length) return full;
+  const x = pf.find(f => f.floor_id === S.floor) || pf[0];
+  return { ...x.results, notebook: full.notebook, summary: { ...x.results.summary, project: full.summary.project } };
+}
+function applyFloor() {
+  const pf = S.baseFull?.per_floor;
+  if (pf?.length && !pf.some(f => f.floor_id === S.floor)) S.floor = pf[0].floor_id;
+  S.base = floorOf(S.baseFull); S.calc = floorOf(S.calcFull);
+  index();
+}
+function floorPicker() {
+  const pf = S.baseFull?.per_floor;
+  if (!pf?.length) return '';
+  const many = new Set(pf.map(f => f.building)).size > 1;
+  return `<label class="small stack" style="gap:4px;margin-top:8px">Floor shown<select class="f" id="floorPick">${pf.map(f =>
+    `<option value="${f.floor_id}"${f.floor_id === S.floor ? ' selected' : ''}>${esc(f.floor)}${many ? ` · ${esc(f.building)}` : ''}</option>`).join('')}</select></label>`;
 }
 
 /* The side bar: inside a project it shows the project's views; elsewhere only the brand and the account. */
@@ -58,7 +81,8 @@ function shell(mode) {
   });
   const m = S.project?.meta;
   $('#projName').hidden = mode !== 'project';
-  if (m) $('#projName').innerHTML = `<a href="#projects" class="small">← All projects</a><b>${esc(m.name)}</b>${esc(m.scope || [m.client, m.city].filter(Boolean).join(' · '))}`;
+  if (m) $('#projName').innerHTML = `<a href="#projects" class="small">← All projects</a><b>${esc(m.name)}</b>${esc(m.scope || [m.client, m.city].filter(Boolean).join(' · '))}${mode === 'project' ? floorPicker() : ''}`;
+  $('#floorPick')?.addEventListener('change', e => { S.floor = e.target.value; store.set(`floor:${PID}`, S.floor); applyFloor(); route(); });
   const who = S.me ? `<div class="acct"><div>${esc(S.me.email)}</div><button class="link" id="signout">Sign out</button></div>` : '';
   $('#sideFoot').innerHTML = (mode === 'project' && m ? `<div class="pmeta">${[m.consultant, m.revision].filter(Boolean).map(esc).join(' · ')}<br>${esc(m.status)}<hr></div>` : '') + who;
   $('#signout')?.addEventListener('click', signOut);
@@ -357,7 +381,7 @@ function kpis() {
     <div class="kpi"><span class="k">Cement</span><span class="v">${fx(s.cement_bags)}<small>bags</small></span>${d('cement_bags')}</div>
     <div class="kpi"><span class="k">Steel + RMC cost</span><span class="v">₹${fx((s.steel_cost + s.rmc_cost) / 1e5, 2)}<small>lakh</small></span>${d('total_per_sqft', 1, ' ₹/sq ft')}</div>
     <div class="kpi"><span class="k">Per sq ft of floor</span><span class="v">₹${fx(s.total_per_sqft)}<small>· ${fx(s.kg_per_sqft, 2)} kg</small></span><span class="d muted">${fx(s.floor_sqft)} sq ft</span></div>
-    ${s.project && s.project.floors !== 1 ? `<div class="kpi"><span class="k">Whole project · ${s.project.floors} floors</span><span class="v">${fx(s.project.steel_with_wastage_kg / 1000, 2)}<small>t steel</small></span><span class="d muted">₹${fx(s.project.cost / 1e5, 2)} lakh · other figures: one floor</span></div>` : ''}
+    ${s.project && s.project.floors !== 1 ? `<div class="kpi"><span class="k">Whole project · ${s.project.floors} floors</span><span class="v">${fx(s.project.steel_with_wastage_kg / 1000, 2)}<small>t steel</small></span><span class="d muted">₹${fx(s.project.cost / 1e5, 2)} lakh · other figures: ${esc(S.baseFull?.per_floor?.find(f => f.floor_id === S.floor)?.floor || 'one floor')}</span></div>` : ''}
   </div>`;
 }
 const header = (title, sub, right = '') => `<div class="ph"><div><h1>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="row">${right}</div></div>`;
@@ -911,8 +935,9 @@ function assumptions() {
 async function recalc() {
   store.set(`ovr:${PID}`, S.overrides);
   try {
-    S.calc = Object.keys(S.overrides).length ? await api(`/api/projects/${PID}/calculate`, { overrides: S.overrides }) : S.base;
-  } catch (err) { toast(`What-if not available: ${err.message}`); S.overrides = {}; store.set(`ovr:${PID}`, {}); S.calc = S.base; }
+    S.calcFull = Object.keys(S.overrides).length ? await api(`/api/projects/${PID}/calculate`, { overrides: S.overrides }) : S.baseFull;
+  } catch (err) { toast(`What-if not available: ${err.message}`); S.overrides = {}; store.set(`ovr:${PID}`, {}); S.calcFull = S.baseFull; }
+  applyFloor();
   index();
 }
 

@@ -187,8 +187,16 @@ Product rules (non-negotiable):
   floor of the project) and `…/buildings/{id}` (name, copies), editor, corrections `floor:<field>` /
   `building:<field>`. The project payload's floors carry `height_m` (level less the floor below) and `same_as`.
   Overview: "Whole project" panel, a whole-project figure in the top row, and the Buildings and floors panel (Edit).
-  Several different measured floors are still refused (next PR: a floor picker in the views); columns and footings
-  wait for the column chart and footing drawings.
+- Several measured floors (M6 PR 2): `inputs_builder.project_results(project, overrides)` → (inputs, results). With
+  more than one measured floor each floor is calculated from its own readings (`floor_inputs`); the first measured
+  floor's inputs and results stay at the top (the shape every view reads), every floor's own go under `per_floor`
+  ([{floor_id, floor, building, inputs|results}]), and the top-level `summary.project` is `combine()`: each floor's own
+  project block (that floor × the floors it counts for) added up, with working ("1 + 2" floors, "11,987 + 23,982" kg).
+  Anything left in Review is listed per floor. Runs freeze all floors; the out-of-date check fingerprints every floor;
+  the comparison matches beams by floor ("Third floor · B5"; a one-floor run's floor is the other run's first). The
+  frontend's floor picker (sidebar, remembered per project) swaps `S.base`/`S.calc` for the chosen floor's results
+  (`floorOf`); the whole-project totals always add every floor up. Columns and footings wait for the column chart
+  and footing drawings.
 - `app/services/model_builder.py` — the 3D model from `members` (same shape as `model.json` plus `b_in`, `D_in`,
   `floors`, `level`, `floor_h`); `GET /api/projects/{pid}` serves it, falling back to the pilot's `model.json`. The 3D
   view opens without a calculation (element colours; sizes from labels; slab drawn 5″ for the picture only).
