@@ -277,6 +277,24 @@ layout (5,131 sq ft inside beam edges; misses the curved corner panel and the pa
 a display assumption; floors other than the second are ghost copies (only second floor drawings received).
 Some cantilever stubs sit on the wrong end. About 20 of the 2D layout hotspots were placed by hand.
 
+## Second pilot: Shri Basaveshwar Park, Building 2 (`basaveshwar`)
+Proposed residential building 2, S. No. 54-7, Taloje Majkur (Panvel); client New Life Spaces Developers; structural
+Structnik (ND/41-06 R0 "Typical floor plan (1st & 3rd)", ND/41-05 staircase), architect Jeetendra Parmar & Associates
+(the four "Taloje Majkur 54-7 Building-2 Sheet 1–4" PDFs: plans, sections with floor levels, door/window schedules; not
+in the repo). Structural PDFs in `app/data/basaveshwar/source/` (text drawn as outlines: OCR only); hand estimate
+`docs/Building2_Typical_Floor_Steel_Cement_Estimate.xlsx` → `tools/import_workbook_b2.py` → `inputs.json` (mm read
+into the engine's inches). Structnik details differently, so this pilot sets the engine's conventions
+(`engine.CONVENTIONS`, all values in the registry, defaults = pilot 2): stirrups closer over min(2D, L/2) at each end
+of each span (`stirrup_zone_D` 2; two-span beams carry `spans_in`); cantilever top L + 50d + 100, bottom L + 24d,
+extra top L + Ld; extra top bars marked `support: conti` (2 × L/3 + 230) or `end` (L/3 + Ld); slab bars as scheduled
+by mark, + 342 mm each (anchorage + cranks), panels × count per floor; slab top bars not detailed (`top_method: none`,
+nothing counted); slab concrete = Σ panel clear area × 125 mm (`concrete: panels`). Pinned (`tests/test_engine_b2.py`,
+every one of 77 beams within 0.005 kg of the workbook): beams 2,717.49 kg, slab 963.26, 3,791.17 kg with wastage,
+concrete 41.74 m³, cement 317.24 bags (M30, 380 kg/m³). Import: five floors, first measured, third "same as" first;
+the 2nd & 4th floor sheet, column chart, footings, and floor levels are not received. Drawing issues on record (I1–I6):
+B26 missing from the schedule (B59 listed twice), sunk depth 225/250 vs 350, cover not stated, X panels taken as
+openings, slab top bars not detailed, Khalapur vs Panvel. Rates: Hubballi's, to confirm for Panvel.
+
 ## Status and next steps
 1. Deploy on DigitalOcean App Platform from `.do/app.yaml` (region blr, Dockerfile, managed Postgres `takeoff-db`,
    pre-deploy `alembic upgrade head`, deploy on push to main). Jash does this in the dashboard: `docs/deploy.md`.
@@ -297,4 +315,4 @@ Some cantilever stubs sit on the wrong end. About 20 of the 2D layout hotspots w
 - `jashparekh/takeoff-demo` (private): clickable Android + iOS demo apps with sample data (Kotlin/Compose and
   SwiftUI). iOS TestFlight external beta and Android internal testing are live; the Android closed test was
   waiting on a Google Group CAPTCHA.
-- Pilot 1 was Building 2, Panvel (typical floor); its workbook is not in this repo.
+- Pilot 1, Building 2 at Panvel, is the second pilot above (`basaveshwar`).

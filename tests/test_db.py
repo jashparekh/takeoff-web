@@ -5,7 +5,10 @@ import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 
-from app.db.models import Base, Building, Floor, Project, Run, SiteTakeoff
+from sqlalchemy import select
+
+from app.db.models import Base, Building, Floor, Issue, Project, Run, SiteTakeoff
+from app.engine import CONVENTIONS
 from app.services.inputs_builder import NotReady, build_inputs, calculate, engine_version
 from tools.import_pilot import import_pilot
 
@@ -45,14 +48,17 @@ def test_built_inputs_equal_inputs_json(pilot):
     extra = {a['key']: (a['value'], a['confirm'], a['confirmed']) for a in built['assumptions'][n:]}
     assert extra == {'concrete_grade': (25, True, False), 'steel_grade': (550, True, False),
                      'extra_top_frac': (1 / 3, True, False), 'stirrup_hook_d': (10, True, False),
-                     'cant_hook_d': (12, True, False)}
+                     'cant_hook_d': (12, True, False),
+                     **{k: (CONVENTIONS[k], False, False) for k in CONVENTIONS
+                        if k not in ('extra_top_frac', 'stirrup_hook_d', 'cant_hook_d')}}
 
 
 def test_import_records(session, pilot):
     floors = [f for b in pilot.buildings for f in b.floors]
     assert [f.name for f in floors if f.measured] == ['Second floor']
     assert len(floors) == 4 and floors[1].level_m == 6.0
-    assert sorted(i.code for i in pilot.issues) == sorted(x['id'] for x in json.loads((DATA / 'issues.json').read_text()))
+    codes = sorted(session.scalars(select(Issue.code).where(Issue.project_id == pilot.id)))   # the table, not a stale list
+    assert codes == sorted([x['id'] for x in json.loads((DATA / 'issues.json').read_text())] + ['X-ASSUMED-TOP', 'X-SITE'])
     assert session.query(SiteTakeoff).filter_by(project_id=pilot.id).count() == 1
     run = session.query(Run).filter_by(project_id=pilot.id).one()
     assert run.engine_version == engine_version()

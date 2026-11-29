@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from app.db.models import Correction
 from app.engine import CONVENTIONS, Calc
-from app.services.values import REGISTRY
+from app.services.values import BY_KEY, REGISTRY
 from conftest import sign_in
 from test_uploads import proj  # noqa: F401 (fixture)
 
@@ -58,7 +58,9 @@ def test_confirm_edit_and_validate(client, session, proj):  # noqa: F811
 
 def test_conventions_are_values_with_todays_defaults():
     base = Calc(INPUTS).run()['summary']['beam_steel_kg']
-    assert CONVENTIONS == dict(extra_top_frac=1 / 3, stirrup_hook_d=10, cant_hook_d=12)
+    assert {k: CONVENTIONS[k] for k in ('extra_top_frac', 'stirrup_hook_d', 'cant_hook_d')} == dict(
+        extra_top_frac=1 / 3, stirrup_hook_d=10, cant_hook_d=12)
+    assert all(k in BY_KEY for k in CONVENTIONS)                   # every convention is a value people can see
     same = Calc({**INPUTS, 'assumptions': INPUTS['assumptions'] + [dict(key=k, value=v) for k, v in CONVENTIONS.items()]}).run()
     assert same['summary']['beam_steel_kg'] == base
     what_if = Calc(INPUTS, overrides=dict(stirrup_hook_d=12)).run()         # a what-if works on conventions too
