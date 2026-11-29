@@ -357,12 +357,18 @@ async function runConfirm() {
   });
 }
 
+/* A beam size in the drawing's own units: whole or half inches as inches (9×18″), anything else as mm (230×600 mm —
+   Building 2's drawings are in mm, read into the engine's inches). */
+function dims(b, D) {
+  const inch = x => Math.abs(x * 2 - Math.round(x * 2)) < 0.02;
+  return inch(b) && inch(D) ? `${+b.toFixed(1)}×${+D.toFixed(1)}″` : `${Math.round(b * 25.4)}×${Math.round(D * 25.4)} mm`;
+}
 function index() {
   const c = S.calc;
   S.members = c.members.map(m => {
     const parts = c.beams.filter(b => b.base === m.name).sort((x, y) => (x.kind === 'S' ? 0 : 1) - (y.kind === 'S' ? 0 : 1));
     const span = parts.filter(p => p.kind === 'S').reduce((a, p) => a + p.clear_in, 0) || parts[0].clear_in;
-    return { ...m, partsData: parts, size: `${parts[0].b_in}×${parts[0].D_in}`, span_in: span, kg_m: m.kg / (span * 0.0254) };
+    return { ...m, partsData: parts, size: dims(parts[0].b_in, parts[0].D_in), span_in: span, kg_m: m.kg / (span * 0.0254) };
   });
   S.byName = Object.fromEntries(S.members.map(m => [m.name, m]));
   setIssues();
@@ -454,7 +460,13 @@ const LEG = {
 };
 function drawings(sheetId = 'layout', target) {
   const mode = store.get('mode', 'steel');
-  const sh = S.sheets[sheetId] || S.sheets.layout;
+  const sh = S.sheets[sheetId] || S.sheets.layout || Object.values(S.sheets)[0];
+  if (!sh) {                     // e.g. Building 2: imported from its workbook, no sheets rendered for the viewer yet
+    main.innerHTML = header('Drawings', '') + `<section class="panel pad stack"><p style="margin:0">No drawing sheets to show for this project yet.</p>
+      <p class="small muted" style="margin:0">Drawings added through Add drawings are read and appear in Review; this view shows sheets with beam markers.</p>
+      <div><a class="btn pri" href="${P}upload">Add drawings</a></div></section>`;
+    return;
+  }
   main.innerHTML = header('Drawings', `${esc(sh.drg)} · ${esc(sh.title)} · scroll or pinch to zoom, drag to move`,
     `<div class="seg" id="modes">${Object.entries(MODES).map(([k, v]) => `<button data-m="${k}" class="${k === mode ? 'on' : ''}">${v}</button>`).join('')}</div>`) + `
   <div class="row">${S.project.meta.sheets.map(s => `<a class="btn sm ${s.id === sh.id ? 'pri' : ''}" href="${P}drawings/${s.id}">${esc(s.drg)} ${esc(s.title.split(' (')[0])}</a>`).join('')}</div>
@@ -465,7 +477,7 @@ function drawings(sheetId = 'layout', target) {
     v.select(name);
     const m = S.byName[name], r = S.site[name], iss = S.issueBeams[name] || [];
     $('#pick').innerHTML = `<div class="hd"><h2>${name}</h2><a class="btn sm pri" href="${P}beam/${name}">Open</a></div><div class="pad stack small">
-      <div class="row"><span class="sp muted">Size · span</span><span class="mono">${m.size}″ · ${fx(m.span_in * 25.4)} mm</span></div>
+      <div class="row"><span class="sp muted">Size · span</span><span class="mono">${m.size} · ${fx(m.span_in * 25.4)} mm</span></div>
       <div class="row"><span class="sp muted">Steel</span><b class="mono">${fx(m.kg, 1)} kg</b></div>
       <div class="row"><span class="sp muted">Per metre</span><span class="mono">${fx(m.kg_m, 1)} kg/m</span></div>
       <div>${Object.entries(m.kg_by_dia).map(([d, k]) => `<span class="chip" style="margin:0 4px 4px 0">${d}φ ${fx(k, 1)}</span>`).join('')}</div>
@@ -559,7 +571,7 @@ function m3panel(sel) {
     const m = S.byName[sel.id]; const r = S.site[sel.id], iss = S.issueBeams[sel.id] || [];
     history.replaceState(null, '', `${P}model/${sel.id}`);
     el.innerHTML = `<div class="hd"><h2>Beam ${m.name}</h2><a class="btn sm pri" href="${P}beam/${m.name}">Full detail</a></div><div class="pad stack small">
-      <div class="row"><span class="sp muted">Size · clear span</span><span class="mono">${m.size}″ · ${fx(m.span_in * 25.4)} mm</span></div>
+      <div class="row"><span class="sp muted">Size · clear span</span><span class="mono">${m.size} · ${fx(m.span_in * 25.4)} mm</span></div>
       <div class="row"><span class="sp">Steel</span><b class="mono">${fx(m.kg, 2)} kg</b></div>
       ${m.partsData.map(p => `<div class="m3part"><div class="row"><b>${esc(p.name)}</b><span class="muted">${p.kind === 'C' ? 'cantilever' : 'span'}</span><span class="sp"></span><span class="mono">${fx(p.kg, 2)} kg</span></div>
         ${marks(p).map(x => `<details class="m3bar"><summary><span class="swatch" style="background:var(--b-${{ 'r-top': 'top', 'r-bot': 'bot', 'r-ext': 'ext', 'r-xtop': 'xtop', 'r-stir': 'stir' }[ROLE[x.role].c]})"></span><span class="mono">${x.mark}</span> ${x.nos} × ${x.dia}φ ${esc(ROLE[x.role].short)}<span class="sp"></span><span class="mono">${fx(x.kg, 2)} kg</span></summary>
@@ -619,7 +631,7 @@ function m3panelRead(sel, el) {
 function beams() {
   const sort = store.get('bsort', { k: 'name', d: 1 }); let q = store.get('bq', '');
   const nat = s => s.replace(/\d+/g, n => n.padStart(4, '0'));
-  const cols = [['name', 'Beam'], ['size', 'b × D (in)'], ['span_in', 'Span (mm)'], ['kg', 'Steel kg'], ['kg_m', 'kg/m'], ['site', 'Site QS'], ['iss', 'Issues']];
+  const cols = [['name', 'Beam'], ['size', 'b × D'], ['span_in', 'Span (mm)'], ['kg', 'Steel kg'], ['kg_m', 'kg/m'], ['site', 'Site QS'], ['iss', 'Issues']];
   const render = () => {
     const rows = S.members.filter(m => !q || m.name.toLowerCase().includes(q.toLowerCase())).map(m => ({ ...m, site: S.site[m.name]?.diff_pct ?? null, iss: (S.issueBeams[m.name] || []).length }));
     rows.sort((a, b) => { const k = sort.k; const x = k === 'name' ? nat(a.name) : a[k] ?? -1e9, y = k === 'name' ? nat(b.name) : b[k] ?? -1e9; return (x > y ? 1 : x < y ? -1 : 0) * sort.d; });
@@ -659,7 +671,7 @@ function beam(name) {
   const order = S.members.map(x => x.name), i = order.indexOf(name);
   const loc = S.project.meta.sheets.filter(s => s.hotspots[name]);
   main.innerHTML = `<div class="crumb"><a href="${P}beams">Beams</a> / ${name}</div>` + header(`Beam ${name}`,
-    `${m.size}″ · clear span ${fx(m.span_in * 25.4)} mm · ${fx(m.kg, 1)} kg steel · ${fx(m.kg_m, 1)} kg/m`,
+    `${m.size} · clear span ${fx(m.span_in * 25.4)} mm · ${fx(m.kg, 1)} kg steel · ${fx(m.kg_m, 1)} kg/m`,
     `${i > 0 ? `<a class="btn sm" href="${P}beam/${order[i - 1]}">← ${order[i - 1]}</a>` : ''}${i < order.length - 1 ? `<a class="btn sm" href="${P}beam/${order[i + 1]}">${order[i + 1]} →</a>` : ''}`) + `
   <div class="grid g-main">
     <div class="stack">
