@@ -513,7 +513,7 @@ async function model(target) {
   const measured = md.floors?.find(f => f.measured)?.name;
   const nBeams = new Set(md.beams.map(b => b.name.split('-')[0])).size;
   const ghosts = store.get('m3ghost', true), showSlab = store.get('m3slab', true);
-  main.innerHTML = header('3D model', `${esc(measured || 'Second floor')} slab and beams in 3D, from ${esc(md.source)}. Drag to turn, scroll or pinch to zoom, right-drag or two fingers to move. Double-click to zoom to a member.`,
+  main.innerHTML = header('3D model', `${measured ? `${esc(measured)} slab` : 'Slab'} and beams in 3D, from ${esc(md.source)}. Drag to turn, scroll or pinch to zoom, right-drag or two fingers to move. Double-click to zoom to a member.`,
     `<input class="f" id="m3q" placeholder="Go to beam, e.g. B47" aria-label="Go to beam" style="width:170px">`) + `
   <div class="row">
     <div class="seg" id="m3modes">${Object.entries(modes).map(([k, v]) => `<button data-m="${k}" class="${k === mode ? 'on' : ''}">${v}</button>`).join('')}</div>
