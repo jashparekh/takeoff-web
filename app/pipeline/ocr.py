@@ -2,9 +2,15 @@
 threads at once (unlike pdfium). Needs the `tesseract` program: `brew install tesseract`, or `tesseract-ocr` in the
 Docker image."""
 from __future__ import annotations
+import os
 from dataclasses import dataclass
 
 import pytesseract
+
+# One OpenMP thread per Tesseract process. Builds with OpenMP (Ubuntu's) start a thread per core in every process;
+# the readers run several Tesseracts at once (schedule tables: one per CPU), and spinning OpenMP threads that far
+# outnumber the cores can stall a 4-core CI runner almost completely. Inherited by every pytesseract subprocess.
+os.environ.setdefault('OMP_THREAD_LIMIT', '1')
 from PIL import Image
 
 from .pdf import TextLine

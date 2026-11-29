@@ -323,6 +323,18 @@ names are known; a layout without a beam table is left alone); "at 2D" sets `sti
 ND/41-06: 16 rows, 75 beams, every one fully right against the workbook (size, bars with support, stirrups,
 cantilever); missing only B26 (not in the schedule, I1) and B61 (staircase sheet); B59 is in two rows (noted, first
 used). The 3D model takes sizes from the schedule where a label has none.
+Slab schedule and marks (`schedule_table.read_slab_schedule`, `app/pipeline/slab_marks.py`, `SCHEDULE_VERSION` 3): the
+slab table (mark, one/two way, thickness, short/long bars "8 T @ 150 c/c", remarks; SC1 "CANTILEVER CHAJJA") read
+with the same grid code; marks S1/S2/S3/SC1 OCR'd inside the plan from four renders (two glyph limits, plain and
+thickened) with single diagonal strokes dropped (`render_only(drop_hatch=True)`: balcony marks sit on hatching as
+small as the letters). A room's panel is the nearest beam face each way (beam strips: the slab symbol's arrows stop a
+plain ray); a chajja is the three-sided outline open onto a beam, nearest its mark. Bars as the workbook takes them:
+main bars span the short way at the short spacing, distribution the long way, + `slab_bar_extra_mm`; a chajja's main
+bars + Ld + 100. Stored by the schedule stage as `panel` members on the layout sheet (`data.mark`, `cantilever`,
+`two_way`), through Review; the layout stage no longer deletes panels on its sheet. ND/41-06: 32 panels (12 S1, 3 S2,
+12 S3, 5 of 7 SC1 — B11's long chajja outline isn't three-sided, B24's mark isn't read; both noted); slab steel
+S1 650.3 / S2 109.7 / S3 159.8 kg vs the workbook's 648.9 / 109.3 / 159.8, SC1 23.8 vs 45.3. Cantilevers: a schedule
+beam B42A of kind C counts as B42's overhang (`schedule_cants`), so the plan keeps those overhangs (15 of 16).
 
 ## Status and next steps
 1. Deploy on DigitalOcean App Platform from `.do/app.yaml` (region blr, Dockerfile, managed Postgres `takeoff-db`,

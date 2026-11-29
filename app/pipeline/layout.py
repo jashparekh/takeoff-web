@@ -59,9 +59,24 @@ def lettering_width(vec: g.Vectors, edge_width: float) -> float | None:
     return max(count, key=count.get) if count else None
 
 
-def render_only(path: str, page_no: int, width: float, dpi: int, max_size: float | None = None) -> Image.Image:
+def _hatch_stroke(o) -> bool:
+    """One straight diagonal segment: a stroke of hatching (letters are paths of several segments)."""
+    if R.FPDFPath_CountSegments(o.raw) != 2:
+        return False
+    x, y = ctypes.c_float(), ctypes.c_float()
+    pts = []
+    for i in range(2):
+        R.FPDFPathSegment_GetPoint(R.FPDFPath_GetPathSegment(o.raw, i), x, y)
+        pts.append((x.value, y.value))
+    dx, dy = abs(pts[1][0] - pts[0][0]), abs(pts[1][1] - pts[0][1])
+    return dx > 0.3 * dy and dy > 0.3 * dx
+
+
+def render_only(path: str, page_no: int, width: float, dpi: int, max_size: float | None = None,
+                drop_hatch: bool = False) -> Image.Image:
     """Render the page with only the paths of one stroke width (everything else removed from the in-memory copy).
-    `max_size` (pt) also drops paths bigger than a glyph, e.g. the dimension lines that text sits on."""
+    `max_size` (pt) also drops paths bigger than a glyph, e.g. the dimension lines that text sits on; `drop_hatch`
+    drops single diagonal strokes, the hatching that slab marks sit on (Building 2's balconies)."""
     with PDFIUM:
         pdf = open_pdf(path)
         try:
@@ -76,7 +91,7 @@ def render_only(path: str, page_no: int, width: float, dpi: int, max_size: float
                             continue
                         l, b, r, t = (ctypes.c_float() for _ in range(4))
                         R.FPDFPageObj_GetBounds(o.raw, l, b, r, t)
-                        if max(r.value - l.value, t.value - b.value) <= max_size:
+                        if max(r.value - l.value, t.value - b.value) <= max_size and not (drop_hatch and _hatch_stroke(o)):
                             continue
                 page.remove_obj(o)
             img = page.render(scale=dpi / 72, grayscale=True).to_pil().convert('L')

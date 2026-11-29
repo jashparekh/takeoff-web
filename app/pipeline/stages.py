@@ -20,24 +20,26 @@ from sqlalchemy.orm import Session
 
 from ..services import checks, revisions
 from ..services.revisions import live
-from ..db.models import Bar, BeamSpec, Building, Floor, Job, Member, Sheet, Upload
+from ..db.models import Assumption, Bar, BeamSpec, Building, Floor, Job, Member, Sheet, Upload
 from ..settings import get_settings
 from ..storage import Storage, sheet_key
 import numpy as np
 
 from . import calibrate as cal
+from . import geometry as g
 from . import classify as cls
 from . import layout as lay
 from . import reconcile as rec
 from . import vision as vis
 from . import schedule as sch
 from . import schedule_table as tab
+from . import slab_marks as smk
 from . import slab as slb
 from . import ocr, pdf
 
 CLASSIFY_VERSION = 2             # bump when the title-block reader changes, so sheets are read again
 CALIBRATE_VERSION = 1
-SCHEDULE_VERSION = 2              # 2: tabular schedules (Building 2), also on beam layout sheets
+SCHEDULE_VERSION = 3              # 2: tabular schedules (Building 2), also on beam layout sheets; 3: slab marks + slab schedule
 SLAB_VERSION = 2                 # 2: top-slab sheets (bars over beams)
 LAYOUT_VERSION = 8               # 2: cantilevers and slab outline; 3: clear spans; 4: drawn dimensions; 5: spans through crossings; 6: settled label names; 7: schedule settles cantilevers; 8: hairline drawings (all lines width 0)
 
@@ -264,14 +266,17 @@ def borrow(db: Session, s: Sheet) -> None:
 def schedule_cants(db: Session, s: Sheet) -> dict[str, bool] | None:
     """What the schedules read for this layout's floor say about cantilevers: beam → has a cantilever part. None until
     a schedule is read. Specs a person rejected, and repeats, do not count."""
-    q = select(BeamSpec.name).where(BeamSpec.project_id == s.project_id, BeamSpec.status != 'rejected',
-                                    BeamSpec.duplicate_of.is_(None), BeamSpec.sheet_id.in_(live()))
+    q = select(BeamSpec.name, BeamSpec.kind).where(BeamSpec.project_id == s.project_id, BeamSpec.status != 'rejected',
+                                                   BeamSpec.duplicate_of.is_(None), BeamSpec.sheet_id.in_(live()))
     if s.floor_id:
         q = q.where((BeamSpec.floor_id == s.floor_id) | BeamSpec.floor_id.is_(None))
-    names = set(db.scalars(q))
-    if not names:
+    rows = db.execute(q).all()
+    if not rows:
         return None
-    return {n: any(m.startswith(n + '-cant') for m in names) for n in sorted(names) if '-cant' not in n}
+    names = {n for n, _ in rows}
+    cant_beams = {n for n, k in rows if k == 'C'}      # Structnik names a cantilever B42A, a beam of its own
+    return {n: any(m.startswith(n + '-cant') for m in names) or n + 'A' in cant_beams
+            for n in sorted(names) if '-cant' not in n}
 
 
 def schedule_key(cants: dict[str, bool] | None) -> str:
@@ -317,7 +322,8 @@ def layout(db: Session, storage: Storage, sheet_id, *, final: bool = True) -> No
             with fetch(storage, s.upload.storage_key) as f:
                 r = lay.read_layout(f.name, s.page_no, s.pt_per_in, cants)
             db.refresh(s)
-            db.query(Member).filter(Member.sheet_id == s.id, Member.status == 'auto').delete()
+            db.query(Member).filter(Member.sheet_id == s.id, Member.status == 'auto',     # slab panels on a layout
+                                    Member.kind != 'panel').delete()                    # sheet are the schedule stage's
             kept = {m.name for m in db.scalars(select(Member).where(Member.sheet_id == s.id, Member.kind == 'beam'))}
             for b in r.beams:
                 if b.name in kept:                       # a person already decided about this beam
@@ -447,11 +453,18 @@ def schedule(db: Session, storage: Storage, sheet_id, *, final: bool = True) -> 
         with job(db, 'schedule', s.id, f'{s.page_hash}:v{SCHEDULE_VERSION}', s.project_id, final=final, sheet_id=s.id):
             tables = []
             with fetch(storage, s.upload.storage_key) as f:
+                slab_panels, lost = [], []
                 if s.sheet_type == 'beam_layout':
                     known = {m.name.split('-')[0] for m in db.scalars(select(Member).where(
                         Member.sheet_id == s.id, Member.kind == 'beam', Member.name.is_not(None)))}
                     tables = tab.read_tables(f.name, s.page_no, known)
-                    r = SimpleNamespace(elevations=[]) if tables else None
+                    marks = tab.read_slab_schedule(f.name, s.page_no)
+                    if marks and s.pt_per_in:            # slab marks on the plan, bars from the slab schedule
+                        edges = g.beam_edges(g.read_vectors(f.name, s.page_no), s.pt_per_in)
+                        ld = db.get(Assumption, (s.project_id, 'ld_factor'))
+                        slab_panels, lost = smk.read_marked_panels(f.name, s.page_no, s.pt_per_in, marks,
+                                                                   edges.strips if edges else [], ld.value if ld else 50)
+                    r = SimpleNamespace(elevations=[]) if tables or slab_panels else None
                 else:
                     r = sch.read_schedule(f.name, s.page_no)
                     if not r.elevations:
@@ -482,6 +495,8 @@ def schedule(db: Session, storage: Storage, sheet_id, *, final: bool = True) -> 
                     repeats.append(name)
                 db.add(spec)
                 n += 1
+            if slab_panels:
+                store_marked_panels(db, s, slab_panels, lost)
             n_rows, zone = 0, None
             for t in tables:
                 for row in t.rows:
@@ -514,12 +529,42 @@ def schedule(db: Session, storage: Storage, sheet_id, *, final: bool = True) -> 
             carried = revisions.carry_over(db, s)        # people's decisions from the revision this replaces
             checks.run(db, s.project_id)
             s.schedule_version = SCHEDULE_VERSION
-            what = (f'{n} beams from {n_rows} rows of the beam schedule table' if tables else f'{n} beam elevations')
+            what = (f'{n} beams from {n_rows} rows of the beam schedule table' if tables else
+                    f'{n} beam elevations' if r.elevations else 'no beam schedule')
+            if slab_panels:
+                what += (f'; {len(slab_panels)} slab panels from their marks and the slab schedule'
+                         + (f' ({len(lost)} marks with no panel found: {", ".join(m.text for m in lost)})' if lost else ''))
             s.layout_note = ((s.layout_note + ' ' if s.sheet_type == 'beam_layout' and s.layout_note else '')
                              + f'{what} read' + (f'; {len(repeats)} repeat another sheet' if repeats else '') + '.')
             s.layout_note += revisions.carried_note(carried)
     except Skip:
         return
+
+
+def store_marked_panels(db: Session, s: Sheet, panels: list, lost: list) -> None:
+    """Slab panels read from their marks (Building 2) as `panel` members, like a slab sheet's: bars from the slab
+    schedule by mark, through Review, used once all are checked. Panels a person decided on are kept."""
+    db.query(Member).filter(Member.sheet_id == s.id, Member.kind == 'panel', Member.status == 'auto').delete()
+    kept = [m for m in db.scalars(select(Member).where(Member.sheet_id == s.id, Member.kind == 'panel'))]
+    count: dict = {}
+    for p in panels:
+        if any(smk.g_overlap(p.rect, (m.x1, m.y1, m.x2, m.y2)) > 0.8 for m in kept):
+            continue
+        count[p.mark] = count.get(p.mark, 0) + 1
+        w, h = p.size_mm(s.pt_per_in)
+        sp = p.spec
+        notes = list(p.notes)
+        if p.cantilever:
+            notes.append(f'Chajja {w:,.0f} × {h:,.0f} mm (clear): main bars across the overhang, anchored into the beam.')
+        db.add(Member(project_id=s.project_id, sheet_id=s.id, floor_id=s.floor_id, kind='panel',
+                      name=f'{p.mark}-{count[p.mark]}', x1=p.rect[0], y1=p.rect[1], x2=p.rect[2], y2=p.rect[3],
+                      area_sqft=round(w * h / 92903.04, 1), confidence=0.85 if p.bars else 0.4,
+                      note=' '.join(notes) or None,
+                      data=dict(bars=p.bars, thk_in=(sp.thk_mm / 25.4) if sp and sp.thk_mm else None, mark=p.mark,
+                                cantilever=p.cantilever, two_way=sp.two_way if sp else None)))
+    if lost:
+        s.layout_note = ' '.join(filter(None, [s.layout_note, 'Slab marks with no panel found: '
+                                               + ', '.join(f'{m.text} near ({m.x:.0f}, {m.y:.0f})' for m in lost) + '.']))
 
 
 def read_zone(db: Session, s: Sheet, k: int) -> None:
