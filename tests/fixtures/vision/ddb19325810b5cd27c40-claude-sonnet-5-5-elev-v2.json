@@ -1,0 +1,41 @@
+{
+ "crop_sha256": "ddb19325810b5cd27c4062a63d940ab242052d3ccd6150eb6c49d46cf259d932",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B40A",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B40A",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 2,
+    "dia": 20
+   }
+  ],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": null,
+   "mid_in": null
+  },
+  "unsure": [
+   "bottom_through",
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "No bottom bar callout is drawn for this elevation; the 2K16 belongs to the neighbouring beam on the left",
+   "Stirrup note is overprinted (K8 then overlapping characters before \"C/C), so the spacing cannot be read clearly"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfrBRXfdrFPUjGgjUMv",
+ "input_tokens": 3662,
+ "output_tokens": 220,
+ "cost_usd": 0.009524
+}

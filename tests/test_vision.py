@@ -154,3 +154,24 @@ def test_vision_stage_with_a_perfect_model(client, session, proj, floors, storag
     # Running again sends nothing new.
     assert stages.vision(session, storage, sheet.id, client=fake) in ('already read', 'nothing to read')
     assert len(fake.calls) == n_calls
+
+
+def test_unsure_fields_are_unknown_not_none_drawn():
+    """Trial (Nov 2026): the model left B13's bottom bars empty because it couldn't tell through from extra; that must
+    leave OCR's reading standing, not count as 'no bottom bars'."""
+    r = reading_from_truth('B13').model_copy(update=dict(bottom_through=[], bottom_extra=[],
+                                                         unsure=['bottom_through', 'bottom_extra', 'stirrup_spacing']))
+    m = from_model(r)
+    assert m['Bottom through'] is None and m['Bottom extra'] is None and m['stirrup_mid_in'] is None
+    merged, status, _ = reconcile(OCR_B13, m)
+    assert status['Bottom through'] == 'ocr_only' and merged['Bottom through'] == OCR_B13['Bottom through']
+    assert from_model(reading_from_truth('B13'))['Top main'] == ()               # empty without unsure: none drawn
+
+
+def test_crop_margin_and_size():
+    from PIL import Image
+    img = Image.new('L', (10000, 7000), 255)
+    png = vision.crop_from(img, 600, [100, 100, 260, 150])                          # 160 pt wide elevation
+    w, h = Image.open(__import__('io').BytesIO(png)).size
+    assert max(w, h) == vision.CROP_MAX_PX                                          # (160 + 48) pt at 600 dpi, scaled down
+    assert abs(w / h - (160 + 2 * vision.PAD_X_PT) / (50 + 2 * vision.PAD_Y_PT)) < 0.01

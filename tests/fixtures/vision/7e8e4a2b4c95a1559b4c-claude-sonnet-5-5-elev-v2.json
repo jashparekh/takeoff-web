@@ -1,0 +1,60 @@
+{
+ "crop_sha256": "7e8e4a2b4c95a1559b4c0829e9746cb5e8e619cbc3cb3637531ee0f207569df6",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B34",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B34",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 2,
+    "dia": 16,
+    "support": "left",
+    "length_in": 36
+   },
+   {
+    "nos": 1,
+    "dia": 12,
+    "support": "left",
+    "length_in": 36
+   },
+   {
+    "nos": 3,
+    "dia": 16,
+    "support": "right",
+    "length_in": null
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": null,
+   "mid_in": null
+  },
+  "unsure": [
+   "top_through",
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "No separate callout for top through bars is drawn for this elevation",
+   "Stirrup spacing text is overprinted (characters overlap after K8), so the spacing cannot be read reliably"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfpLTgzRNQ1g3jEpnth",
+ "input_tokens": 3770,
+ "output_tokens": 1016,
+ "cost_usd": 0.0177
+}

@@ -1,0 +1,57 @@
+{
+ "crop_sha256": "24dcf7d972d5fd74a6fa94542e9dfdb31fbd320989b2340f8fade71018316d2e",
+ "model": "claude-opus-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B60",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B60",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 12,
+    "support": "right",
+    "length_in": 33
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 8.0,
+   "mid_in": 10.0
+  },
+  "unsure": [
+   "bottom_through",
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "Both bottom 2K12 leaders point close to the same bottom bar line. I read the one curtailed 1'-0\" from the left support and 1'-6\" from the right support as the extra bottom bar, and the other as the through bar, but the split is not certain."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgQxjwzoxoshDiNhLep",
+ "input_tokens": 3662,
+ "output_tokens": 812,
+ "cost_usd": 0.030888
+}

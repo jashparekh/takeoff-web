@@ -1,0 +1,45 @@
+{
+ "crop_sha256": "b2ea3092c7510f7ef020b37f28b646d228ba03ae89713359fde967ce54b9d0bd",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B78",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B78",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": null,
+   "mid_in": null
+  },
+  "unsure": [
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "Stirrup note under the beam is printed over itself (text overlaps), so the spacing cannot be read; only K8 is clear.",
+   "3K20 with the 4'-3\" bracket starts at the right support and runs into the next elevation, so it is not counted for this beam."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWg5zDV2NxLAEhQ8kcG2",
+ "input_tokens": 3516,
+ "output_tokens": 915,
+ "cost_usd": 0.016182
+}

@@ -1,0 +1,44 @@
+{
+ "crop_sha256": "b068b41a98bf1e915bf71551e7db4a1f9c48a9f4c3aa328c7515ef93b8e55a38",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B10",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B10",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": null,
+   "mid_in": null
+  },
+  "unsure": [
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "Stirrup note below the beam has overlapping text (reads like K8@8\"C/C with characters printed over each other), so the spacing digits cannot be read reliably."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWf4HQfc6mAUodRSy9wB",
+ "input_tokens": 3520,
+ "output_tokens": 424,
+ "cost_usd": 0.01128
+}

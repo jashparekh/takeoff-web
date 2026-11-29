@@ -1,0 +1,46 @@
+{
+ "crop_sha256": "185b14a7a1ce37377d97ebd5615f7ff302f55aea785032979bc64b16d966333c",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "HB29",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "HB29",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 8.0,
+   "mid_in": 8.0
+  },
+  "unsure": [
+   "extra_top"
+  ],
+  "unreadable": [
+   "Two separate 3K12 top callouts sit under the first EQ bracket, and it is unclear whether the second is an extra top bar over a support or a duplicate of the through bars",
+   "Stirrup text is overprinted (K8@8\"C/C), so the spacing is only partly clear and is read as 8 in at both ends and middle",
+   "The second EQ bracket over the cantilever part has no callout of its own"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfn63imCbtfdU1n7hfy",
+ "input_tokens": 3515,
+ "output_tokens": 789,
+ "cost_usd": 0.01492
+}

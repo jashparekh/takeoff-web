@@ -1,0 +1,42 @@
+{
+ "crop_sha256": "9d0444f1ef9e4a88360f5c19848b2aa62895436a27cfeb6933a254db4f159c09",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B86-cant",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [
+   "top_through",
+   "extra_top"
+  ],
+  "unreadable": [
+   "No top bar callout is drawn on this elevation; the 3K25 and 2K16 top callouts belong to the neighbouring elevation on the right",
+   "EQ bracket over the left end has no top callout under it, so any extra top bar there cannot be read",
+   "Beam mark is not shown, only the size (9\"X18\")"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgACiQqKtw6bp7STQ5a",
+ "input_tokens": 3838,
+ "output_tokens": 848,
+ "cost_usd": 0.016156
+}

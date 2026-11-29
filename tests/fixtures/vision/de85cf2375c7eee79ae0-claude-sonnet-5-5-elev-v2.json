@@ -1,0 +1,42 @@
+{
+ "crop_sha256": "de85cf2375c7eee79ae0d6d92655bc4e68071b2c5a553e47571a74b994b9d6f7",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B40",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "40",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 2,
+    "dia": 20
+   }
+  ],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 2,
+    "dia": 16
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [],
+  "unreadable": [
+   "The '@' in K10@6\"C/C is overprinted and looks like a filled circle, but the K10 and 6\" are legible. Only one spacing is given, so I used it for both the end and middle zones."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfrN8TCaK6hdKG6rN1w",
+ "input_tokens": 3431,
+ "output_tokens": 474,
+ "cost_usd": 0.011602
+}

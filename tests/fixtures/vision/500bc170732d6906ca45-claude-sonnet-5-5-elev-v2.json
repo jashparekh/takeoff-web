@@ -1,0 +1,68 @@
+{
+ "crop_sha256": "500bc170732d6906ca45b4f041d86d6c2c9c6e6b5b085b6d72c750bc4674cd90",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B24",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B24",
+  "b_in": 9.0,
+  "D_in": 24.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 25,
+    "support": "left",
+    "length_in": 66
+   },
+   {
+    "nos": 3,
+    "dia": 25,
+    "support": "left",
+    "length_in": 66
+   },
+   {
+    "nos": 3,
+    "dia": 12,
+    "support": "right",
+    "length_in": null
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 20
+   }
+  ],
+  "bottom_extra": [
+   {
+    "nos": 3,
+    "dia": 25
+   }
+  ],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 5.0,
+   "mid_in": 8.0
+  },
+  "unsure": [],
+  "unreadable": [
+   "3K12 top bar at the right support has no length bracket of its own; the nearby 1'-9\" bracket seems to belong to the neighbouring beam",
+   "bottom bar callouts 3K25 and 3K20 both point at lines close together, so which is the through bar and which the extra is not fully clear",
+   "stirrup symbols overprinted on the K10 and the 8\" mid-zone text"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfm71V4ToPPPHpp5MUc",
+ "input_tokens": 3900,
+ "output_tokens": 1567,
+ "cost_usd": 0.02347
+}

@@ -1,0 +1,53 @@
+{
+ "crop_sha256": "ba711fd33af855db5823ceec2d83c5a64b45dc47a53f79030d156f10eaba7aab",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B75",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B75",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [
+   {
+    "nos": 2,
+    "dia": 16
+   }
+  ],
+  "stirrups": {
+   "dia": 8,
+   "end_in": null,
+   "mid_in": null
+  },
+  "unsure": [
+   "extra_top",
+   "bottom_extra",
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "The extra top bar callout under the 3'-3\" bracket is cut off at the right edge of the crop, so its bar count and diameter cannot be read.",
+   "The 2K16 bottom callout is cut off at the right edge, so the diameter may be incomplete.",
+   "The stirrup spacing text is overprinted and garbled (first zone could be 6\" or 8\", second looks like 7\"), so the spacing is left out."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWg3w897r1KXX21VK9vx",
+ "input_tokens": 3470,
+ "output_tokens": 836,
+ "cost_usd": 0.0153
+}

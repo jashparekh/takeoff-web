@@ -1,0 +1,41 @@
+{
+ "crop_sha256": "52dee549d4a61899d6158e37497fd6aae5ee24d28fba497a853914ffd9af8c70",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B6",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B6",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 6.0,
+   "mid_in": 8.0
+  },
+  "unsure": [
+   "bottom_through",
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "Bottom bars 2K20 and 2K16 are both drawn, but their leaders end near the shorter inner line, so I cannot tell which one runs the full length and which is the shorter extra bar.",
+   "Stirrup text is overprinted and partly illegible; the diameter is read from K8 and the spacings are 6\" at the ends and 8\" in the middle."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWf3FdyPZ2hBkuJUci9K",
+ "input_tokens": 3844,
+ "output_tokens": 794,
+ "cost_usd": 0.015628
+}

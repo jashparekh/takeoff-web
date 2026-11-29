@@ -1,0 +1,45 @@
+{
+ "crop_sha256": "b2ea3092c7510f7ef020b37f28b646d228ba03ae89713359fde967ce54b9d0bd",
+ "model": "claude-opus-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B78",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B78",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": null,
+   "mid_in": null
+  },
+  "unsure": [
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "The stirrup note under B78 has overprinted characters (it reads like K8@6\"C/C overlaid with another character), so the spacing cannot be read reliably.",
+   "The 3K20 extra top bar (4'-3\") and the 2'-6\" bracket to the right of the right column appear to belong to the neighbouring span, so they are not assigned to B78."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgVxg8Y3qdLdK3rSoM1",
+ "input_tokens": 3516,
+ "output_tokens": 753,
+ "cost_usd": 0.029124
+}

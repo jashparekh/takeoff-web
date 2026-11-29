@@ -1,0 +1,47 @@
+{
+ "crop_sha256": "ba9844208c750e70aabaa2ae534f5d25d17b6ee658b37c62a8fab8eefa75d6b1",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B88-cant",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 20,
+    "support": "right",
+    "length_in": 60
+   }
+  ],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": null
+  },
+  "unsure": [
+   "top_through",
+   "bottom_through",
+   "bottom_extra",
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "No callout visible for the top through bars (only lines drawn at the left edge)",
+   "No callout visible for the bottom through bar or the shorter bottom bar with the 2'-9\" bracket",
+   "Stirrup text is partly overprinted by a symbol, so K10@6\"C/C is only partly legible; the middle-zone spacing is not clear in this crop",
+   "The crop is cut off at the left, so the full elevation and the beam mark are not shown"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgBboWpDMdhv65yHbcF",
+ "input_tokens": 3440,
+ "output_tokens": 1057,
+ "cost_usd": 0.01745
+}

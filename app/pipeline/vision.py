@@ -16,6 +16,7 @@ import os
 import time
 from typing import Literal, Protocol
 
+from PIL import Image
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -23,8 +24,12 @@ from sqlalchemy.orm import Session
 from ..db.models import ModelCall
 from ..settings import get_settings
 
-PROMPT_VERSION = 'elev-v1'
-CROP_DPI = 300
+PROMPT_VERSION = 'elev-v2'
+# 600 dpi: at 300 the stirrup notes were ~12 px tall and 8 was read as 6 (trial, Nov 2026). The crop's long side is
+# then capped at what the API reads without resizing.
+CROP_DPI = 600
+CROP_MAX_PX = 1568
+PAD_X_PT, PAD_Y_PT = 24, 10     # elevation boxes stop short of support brackets and their callouts (B13)
 # $ per million tokens (input, output), from the Claude API price list (Nov 2026).
 PRICES = {'claude-sonnet-5-5': (2.0, 10.0), 'claude-opus-5-5': (4.0, 20.0), 'claude-haiku-5-5': (0.10, 0.50)}
 
@@ -57,6 +62,10 @@ class ElevationReading(BaseModel):
     bottom_through: list[BarGroup] = Field(description='bottom bars running the full length')
     bottom_extra: list[BarGroup] = Field(description='additional shorter bottom bars in the span')
     stirrups: Stirrups
+    unsure: list[Literal['size', 'top_through', 'top_main', 'extra_top', 'bottom_through', 'bottom_extra',
+                         'stirrup_dia', 'stirrup_spacing']] = Field(
+        default_factory=list, description='every field you left empty or are not sure of because the drawing is unclear '
+                                          '(not because there are none of those bars)')
     unreadable: list[str] = Field(description='anything on the elevation you could not read clearly, in plain words')
 
 
@@ -72,7 +81,9 @@ Notation on this project: {notation}
 - The label below the elevation gives the mark and size, e.g. B13(9"X18"). An elevation labelled only by a size
   next to another beam is that beam's cantilever part; its top bars are top_main.
 
-Read only what is drawn in this crop. If a value is unclear, leave it out and say so in `unreadable`. Do not guess
+The crop may show the edges of neighbouring elevations: read only the elevation whose label is in the middle.
+Read only what is drawn in this crop. If a value is unclear, leave it out, name the field in `unsure` and say why in
+`unreadable`. An empty list without `unsure` means none of those bars are drawn. Do not guess
 from what is typical: a wrong number becomes a wrong steel quantity."""
 
 
@@ -105,9 +116,11 @@ def crop_png(pdf_path: str, page_no: int, box: list[float], dpi: int = CROP_DPI)
 def crop_from(img, d: int, box: list[float]) -> bytes:
     k = d / 72
     x0, y0, x1, y1 = box
-    pad = 6
-    crop = img.crop((max(0, int((x0 - pad) * k)), max(0, int((y0 - pad) * k)),
-                     min(img.width, int((x1 + pad) * k)), min(img.height, int((y1 + pad) * k))))
+    crop = img.crop((max(0, int((x0 - PAD_X_PT) * k)), max(0, int((y0 - PAD_Y_PT) * k)),
+                     min(img.width, int((x1 + PAD_X_PT) * k)), min(img.height, int((y1 + PAD_Y_PT) * k))))
+    if max(crop.size) > CROP_MAX_PX:
+        f = CROP_MAX_PX / max(crop.size)
+        crop = crop.resize((round(crop.width * f), round(crop.height * f)), Image.LANCZOS)
     buf = io.BytesIO()
     crop.save(buf, 'PNG', optimize=True)
     return buf.getvalue()

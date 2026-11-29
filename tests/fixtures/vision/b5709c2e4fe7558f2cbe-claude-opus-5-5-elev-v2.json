@@ -1,0 +1,49 @@
+{
+ "crop_sha256": "b5709c2e4fe7558f2cbe13980caa4ff3f9905b963156c7784eb876db5f611824",
+ "model": "claude-opus-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B83",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B83",
+  "b_in": 9.0,
+  "D_in": 24.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 2,
+    "dia": 12,
+    "support": "right",
+    "length_in": 21
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 8.0,
+   "mid_in": 8.0
+  },
+  "unsure": [],
+  "unreadable": [
+   "Stirrup note's '@' symbol overlaps neighbouring characters; read as K8@8\"C/C, a single spacing along the whole beam."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgXv5feTwHUWfLe2diN",
+ "input_tokens": 3594,
+ "output_tokens": 442,
+ "cost_usd": 0.023216
+}

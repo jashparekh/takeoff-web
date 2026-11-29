@@ -1,0 +1,37 @@
+{
+ "crop_sha256": "37ca942380a5a92d456a5406aa6560bd8b32998bb809292142c11a96ba3ad2da",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B61-cant",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [
+   "top_main",
+   "bottom_through"
+  ],
+  "unreadable": [
+   "No top bar callout is visible under the EQ bracket on this cantilever elevation",
+   "No bottom bar callout is visible in this crop",
+   "The stirrup note is overprinted around the @ sign but reads K8@6\"C/C; one spacing is shown, so I used it for both ends and middle"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfupNcVKF1TS3QGiMVk",
+ "input_tokens": 3562,
+ "output_tokens": 672,
+ "cost_usd": 0.013844
+}

@@ -45,6 +45,17 @@ def test_golden_worklounge_schedules():
 
 
 @needs_tesseract
+def test_golden_worklounge_vision_replay():
+    """Recorded vision answers (tests/fixtures/vision, prompt elev-v2, 600 dpi crops) replayed: no API calls."""
+    from tools.golden_report import vision_report
+    r = vision_report()
+    assert r['recordings'] >= 75 and r['elevations_replayed'] >= 50         # 55 first readings + 20 tie-breaks; 52
+    assert r['fields_right'] - r['fields_right_ocr_alone'] >= 35            # 320 vs 275 of 405 fields when recorded
+    assert r['fields_silently_wrong'] <= 15                                 # 12: both readers agree and are wrong
+    assert r['fully_right'] >= 19                                           # 20 (16 with OCR alone)
+
+
+@needs_tesseract
 def test_schedule_stage_counts_repeats_once(client, session, proj, floors, storage, queued):  # noqa: F811
     sign_in(client, 'new@example.com')
     post(client, ('s1.pdf', SCHED1))

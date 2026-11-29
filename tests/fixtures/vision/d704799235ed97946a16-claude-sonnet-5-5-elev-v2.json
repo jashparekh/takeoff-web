@@ -1,0 +1,41 @@
+{
+ "crop_sha256": "d704799235ed97946a1682d1d92eb6e74e11957e8e007b555555442ecffbf2fa",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "HB70",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "HB70",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 8.0,
+   "mid_in": 8.0
+  },
+  "unsure": [
+   "top_through",
+   "extra_top"
+  ],
+  "unreadable": [
+   "The top 2K16 sits under an EQ bracket that spans nearly the whole beam, so I cannot tell whether it is a through bar or an extra top bar over a support.",
+   "The stirrup note is overprinted and reads like K8@8\"C/C. The '@' is garbled, so I took 8 mm at 8 inch spacing, with the same spacing at ends and middle."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWg1iFgC7rVpy1pWEZUk",
+ "input_tokens": 3452,
+ "output_tokens": 834,
+ "cost_usd": 0.015244
+}

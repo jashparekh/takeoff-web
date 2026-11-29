@@ -200,13 +200,13 @@ def vision_report() -> dict:
     import hashlib
     from types import SimpleNamespace
     from app.pipeline import pdf, vision
-    from app.pipeline.reconcile import ROLES, from_model, from_spec, reconcile
+    from app.pipeline.reconcile import ROLES, from_model, from_spec, norm, reconcile
     from app.pipeline.schedule import confidence, part_name, read_schedule
     from app.settings import get_settings
     truth = {b['name']: b for b in json.loads((DATA / 'inputs.json').read_text())['beams']}
     model, esc = get_settings().vision_model, get_settings().vision_escalate_model
     client = vision.ReplayClient()
-    final, replayed, usd = {}, 0, 0.0
+    final, statuses, ocr_of, replayed, usd = {}, {}, {}, 0, 0.0
     for f in SCHEDULES:
         s = read_schedule(str(f), 1)
         img, dpi = pdf.render_gray(str(f), 1, vision.CROP_DPI)
@@ -230,13 +230,27 @@ def vision_report() -> dict:
                         second, c2 = vision.read(None, client, png, esc)
                         if second is not None:
                             usd += c2.cost_usd or 0
-                            merged, _, _ = reconcile(ocr, from_model(first), from_model(second))
+                            merged, status, _ = reconcile(ocr, from_model(first), from_model(second))
+                    statuses[n], ocr_of[n] = status, ocr
             final[n] = merged
     c = collections.Counter()
+    blank = lambda v: None if v in ((), None) else norm(v)                     # noqa: E731
     for n, tb in truth.items():
         m = final.get(n)
         if m is None:
             continue
+        st = tb['stirrup']
+        want = dict(size=(tb['b_in'], tb['D_in']), stirrup_dia=st['dia'], stirrup_end_in=st['end_in'],
+                    stirrup_mid_in=st['mid_in'])
+        want.update({r: tuple(sorted((b['nos'], b['dia']) for b in tb['bars'] if b['role'] == r)) or None for r in ROLES})
+        if n in statuses:                                    # field by field, for the elevations vision read
+            for f, s_ in statuses[n].items():
+                ok = blank(m.get(f)) == blank(want.get(f))
+                c['fields'] += 1
+                c['fields_right'] += ok
+                c['ocr_right'] += blank(ocr_of[n].get(f)) == blank(want.get(f))
+                c['silently_wrong'] += s_ == 'agree' and not ok          # both readers agree, and it's wrong
+                c['to_review'] += s_ != 'agree'
         want_bars = {r: tuple(sorted((b['nos'], b['dia']) for b in tb['bars'] if b['role'] == r)) or None for r in ROLES}
         size = m['size'] == (tb['b_in'], tb['D_in'])
         bars = all((m[r] or None) == want_bars[r] for r in ROLES)
@@ -244,7 +258,9 @@ def vision_report() -> dict:
             (tb['stirrup']['dia'], tb['stirrup']['end_in'], tb['stirrup']['mid_in'])
         c['all'] += size and bars and stir
     recorded = len(list(vision.FIXTURES.glob('*.json')))
-    return dict(recordings=recorded, elevations_replayed=replayed, fully_right=c['all'],
+    return dict(recordings=recorded, elevations_replayed=replayed, fields=c['fields'], fields_right_ocr_alone=c['ocr_right'],
+                fields_right=c['fields_right'],
+                fields_silently_wrong=c['silently_wrong'], fields_to_review=c['to_review'], fully_right=c['all'],
                 fully_right_pct=round(100 * c['all'] / len(truth)), recorded_cost_usd=round(usd, 2),
                 note=None if recorded else 'No recordings yet: run tools.record_vision --send-crops with a key.')
 

@@ -1,0 +1,61 @@
+{
+ "crop_sha256": "6f591686e93f4e7e6d9a1fe7f765a3c1c79dc0b7ffa40fcba8b0f78d3d9860ee",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B45",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B45",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 2,
+    "dia": 16,
+    "support": "right",
+    "length_in": 36
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [
+   {
+    "nos": 2,
+    "dia": 16
+   },
+   {
+    "nos": 1,
+    "dia": 12
+   }
+  ],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 6.0,
+   "mid_in": 8.0
+  },
+  "unsure": [
+   "extra_top"
+  ],
+  "unreadable": [
+   "The left support has a 3'-0\" bracket but no top bar callout of its own in this crop. The 2K20+1K25 callout belongs to the neighbouring span, so I left out any left-support extra top bar.",
+   "Stirrup text is overprinted. Only the K8 on the left end zone reads clearly, so I took 8 mm for all zones. Spacings of 6\", 8\" and 6\" are read from overlapping text."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfsaT9dBH9FZT8hvuGX",
+ "input_tokens": 3836,
+ "output_tokens": 870,
+ "cost_usd": 0.016372
+}

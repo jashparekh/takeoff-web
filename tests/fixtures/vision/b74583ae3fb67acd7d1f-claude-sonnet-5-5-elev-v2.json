@@ -1,0 +1,37 @@
+{
+ "crop_sha256": "b74583ae3fb67acd7d1fb11f12bd7812040086f48f295b32fe5b30a801c835b7",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B74-cant",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [
+   "top_main",
+   "extra_top"
+  ],
+  "unreadable": [
+   "No top bar callout is visible on this cantilever stub. The 3K25 and 2K16 callouts, the 5'-6\" bracket, the 3'-0\" bracket and K10@5\"C/C belong to the neighbouring elevation on the right and were not read.",
+   "The EQ bracket is drawn over the stub, but no bar callout sits under it.",
+   "The stirrup symbol between K8 and 6\" is overprinted. I read it as @, giving K8@6\"C/C, with one spacing shown for the whole length."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWg3MJQMfbx5A2rZ5FkU",
+ "input_tokens": 3572,
+ "output_tokens": 915,
+ "cost_usd": 0.016294
+}

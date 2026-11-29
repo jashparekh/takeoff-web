@@ -1,0 +1,55 @@
+{
+ "crop_sha256": "517f8244a5b87dbdd26848079027349e1cb7c28ebc392cfee9cdd2e2e53644dd",
+ "model": "claude-opus-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B90",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B90",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 2,
+    "dia": 12
+   },
+   {
+    "nos": 1,
+    "dia": 16
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 20,
+    "support": "right",
+    "length_in": 60
+   }
+  ],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": null,
+   "end_in": 6.0,
+   "mid_in": 8.0
+  },
+  "unsure": [
+   "bottom_through",
+   "bottom_extra",
+   "stirrup_dia",
+   "top_through"
+  ],
+  "unreadable": [
+   "Two bottom callouts (3K16 and 2K16+1K12) both have leaders reaching toward the thin bottom line that stops 1'-9\" short of the right support, while the thick bottom line runs into the support; which one is the through bar and which is the extra bottom bar cannot be told from this crop.",
+   "Stirrup notes show a smudged symbol before the spacing (looks like '\u00d88\"C/C' and '\u00d86\"C/C'); the stirrup bar diameter cannot be read, though the spacings appear to be 8\" in the middle and 6\" near the right end.",
+   "The left part of the beam is cut off; a top callout ending in '...1K16' with an Ld lap is only partly visible, so the top bars over the left portion of the span cannot be read."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgamejxcWnNFgEzCqMG",
+ "input_tokens": 3677,
+ "output_tokens": 1092,
+ "cost_usd": 0.036548
+}

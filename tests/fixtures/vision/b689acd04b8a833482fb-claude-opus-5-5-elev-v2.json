@@ -1,0 +1,53 @@
+{
+ "crop_sha256": "b689acd04b8a833482fb740bc528d300fbd70f50c347199e6acabd4efab72e19",
+ "model": "claude-opus-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B80",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B80",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 25,
+    "support": "left",
+    "length_in": 66
+   },
+   {
+    "nos": 3,
+    "dia": 25,
+    "support": "right",
+    "length_in": 66
+   }
+  ],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 8.0
+  },
+  "unsure": [
+   "bottom_through",
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "Two bottom callouts, 3K25 and 3K20, are drawn. Both leaders cross the full-length thick bottom line and end near the shorter thin bar, which starts 3'-0\" from each support, so it is not clear which callout is the through bar and which is the extra bottom bar."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgXANcQZ4mwuJYSF1ju",
+ "input_tokens": 3792,
+ "output_tokens": 955,
+ "cost_usd": 0.034268
+}

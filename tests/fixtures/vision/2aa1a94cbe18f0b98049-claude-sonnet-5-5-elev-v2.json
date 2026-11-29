@@ -1,0 +1,45 @@
+{
+ "crop_sha256": "2aa1a94cbe18f0b980494a121a986b4c64a8deeb499fad0c67956aa14eb79c75",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "CB1",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "CB1",
+  "b_in": 9.0,
+  "D_in": 5.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": null,
+   "end_in": null,
+   "mid_in": null
+  },
+  "unsure": [
+   "stirrup_dia",
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "Stirrup note below the section is overprinted with the neighbouring drawing's text, so the diameter and spacing cannot be read reliably"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgEiUS6mh9Xou1xAMkL",
+ "input_tokens": 3220,
+ "output_tokens": 495,
+ "cost_usd": 0.01139
+}

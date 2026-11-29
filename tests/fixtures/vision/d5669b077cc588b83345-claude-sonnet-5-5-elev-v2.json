@@ -1,0 +1,62 @@
+{
+ "crop_sha256": "d5669b077cc588b83345f7ea1aeed3b62051b62f778bd35e9d1971077f714e1e",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B69",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B69",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 2,
+    "dia": 20
+   },
+   {
+    "nos": 1,
+    "dia": 16
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 20,
+    "support": "right",
+    "length_in": null
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 20
+   }
+  ],
+  "bottom_extra": [
+   {
+    "nos": 3,
+    "dia": 20
+   }
+  ],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 8.0
+  },
+  "unsure": [
+   "bottom_through",
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "Two 3K20 bottom callouts both have leaders ending near the same shorter bottom line (from 1'-9\" to 2'-9\" brackets), so it is unclear which is the through bar and which is the extra bar",
+   "Stirrup text is overprinted (K10@6\"C/C, @8\"C/C, @6\"C/C), so the symbols are partly overlapped"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfyCANuTxCczbhATCCh",
+ "input_tokens": 3924,
+ "output_tokens": 930,
+ "cost_usd": 0.017148
+}

@@ -1,0 +1,59 @@
+{
+ "crop_sha256": "619ad2317f27acdc0b0b9ceeb7b5e17095c3c166882e2205c0039dba52ba14c3",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B91A",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B91A",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 20,
+    "support": "right",
+    "length_in": null
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "stirrups": {
+   "dia": 8,
+   "end_in": null,
+   "mid_in": 10.0
+  },
+  "unsure": [
+   "extra_top",
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "The extra top bar over the left support has a 2'-9\" bracket but no callout I can match to it, so it is not listed",
+   "The 3K20 extra top over the right support has no length bracket, so its length is left empty",
+   "The end-zone stirrup spacings differ (about 6\" on the left, 8\" on the right) and the text is partly overprinted, so end spacing is left empty"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgCHXSxm3kAEiaAy367",
+ "input_tokens": 3594,
+ "output_tokens": 1396,
+ "cost_usd": 0.021148
+}

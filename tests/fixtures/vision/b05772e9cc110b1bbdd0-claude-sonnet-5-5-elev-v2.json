@@ -1,0 +1,47 @@
+{
+ "crop_sha256": "b05772e9cc110b1bbdd0165bf8ffe9be9f5124062fa83fce4b69755aa3168eff",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B49",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B49",
+  "b_in": 9.0,
+  "D_in": 21.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 25
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 8.0
+  },
+  "unsure": [
+   "extra_top",
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "A top callout is cut off at the right edge, so any extra top bar over the right support cannot be read",
+   "The 3K20 bottom callout is at the crop edge and it is unclear whether it is a separate shorter bar or belongs to the next span",
+   "The right-hand stirrup note shows only 8\"C/C with an overprinted symbol, so its bar diameter is assumed to match the K10 on the left"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWft8DM9TSYbFZMVzHHZ",
+ "input_tokens": 3660,
+ "output_tokens": 1067,
+ "cost_usd": 0.01799
+}

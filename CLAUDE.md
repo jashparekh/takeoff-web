@@ -77,14 +77,21 @@ Product rules (non-negotiable):
   --schedules`): 105 of 115 elevations, size 103, stirrups 69, bars 28, fully right 16 (14%) — OCR misses callouts
   (73 of 77 bar errors); RapidOCR measured worse (8 vs 35). The vision pass (M3 PR 2) is meant to close the gap.
 - `app/pipeline/vision.py` + `reconcile.py` — vision pass (M3, D5): elevations whose OCR reading is under
-  `VISION_BELOW_CONFIDENCE` are cropped (300 dpi, all strokes) and read by `VISION_MODEL` (Sonnet 5.5) via
+  `VISION_BELOW_CONFIDENCE` are cropped (600 dpi, all strokes) and read by `VISION_MODEL` (Sonnet 5.5) via
   `client.messages.parse` into `ElevationReading`; refusals, errors and fields that disagree go to
   `VISION_ESCALATE_MODEL` (Opus 5.5). Reconcile per field: agree / model_only / ocr_only / resolved / disagree /
   missing — all readings and statuses kept on the spec and shown in the sheet viewer; never picked silently.
   `model_calls` caches by (crop sha, model, `PROMPT_VERSION`) with tokens, cost, latency; an elevation tried once is
   not sent again (failures too). **Off unless `VISION_ENABLED=true` and an Anthropic key are set** — it sends drawing
   crops to the API. `tools/record_vision.py --send-crops` records pilot answers to `tests/fixtures/vision/`;
-  `golden_report --vision-replay` and CI replay them, never calling the API. No recordings yet (Nov 2026).
+  `golden_report --vision-replay` and CI replay them, never calling the API. Crops are 600 dpi (at 300 the stirrup
+  notes were ~12 px and 8 read as 6), long side capped at 1,568 px, 24 pt margin past the box (support brackets); the
+  model names fields it is `unsure` of (prompt `elev-v2`) and those count as not read, not "none drawn". Recorded
+  Nov 2026 (`record_vision --send-crops`, then `--escalate` for the tie-breaks; $1.46 for 55 + 20 calls): on the 52
+  elevations sent, 320 of 405 fields right vs 275 OCR alone, 12 wrong where both readers agree (mostly cantilever
+  top bars: drawn on the span's elevation, so the cantilever part reads "none"), 175 left for Review; fully right
+  20 of 115 (16 OCR). The Opus tie-break changed nothing on the pilot (373 vs 374 fields). B4's middle stirrups are
+  drawn 8" (both readers); the workbook has 6".
 - Engine from the drawings (M3): `inputs_builder.beams_from_drawings` builds `beams[]` from layout members (clear span)
   + schedule specs (size, kind, stirrups, bars) when a floor has members; **every member and spec used must be checked
   in Review** (accepted / edited / added), else `NotReady` lists what is left (the API's `not_ready`). Chajja and slab

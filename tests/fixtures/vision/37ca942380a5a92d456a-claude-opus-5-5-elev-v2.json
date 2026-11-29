@@ -1,0 +1,36 @@
+{
+ "crop_sha256": "37ca942380a5a92d456a5406aa6560bd8b32998bb809292142c11a96ba3ad2da",
+ "model": "claude-opus-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B61-cant",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [
+   "top_main",
+   "bottom_through"
+  ],
+  "unreadable": [
+   "The cantilever's top and bottom bars are drawn, but there is no bar callout for them in this crop. The EQ bracket above the cantilever has no callout under it. The callout under the right-hand EQ bracket ('2K..') is cut off at the crop edge and belongs to B6.",
+   "The stirrup note reads 'K8@6\"C/C' with overlapping characters; I read it as 8 mm at 6 inches over the full length."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgRbRLeGG22Zc3dPGk4",
+ "input_tokens": 3562,
+ "output_tokens": 491,
+ "cost_usd": 0.024068
+}

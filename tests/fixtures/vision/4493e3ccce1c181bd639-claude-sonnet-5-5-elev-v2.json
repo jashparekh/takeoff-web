@@ -1,0 +1,40 @@
+{
+ "crop_sha256": "4493e3ccce1c181bd63931609901c8965776162cffe07e9316121d0b289b0ebe",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B92",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B92",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 5.0,
+   "mid_in": 5.0
+  },
+  "unsure": [
+   "top_through"
+  ],
+  "unreadable": [
+   "No top bar callout is clearly within this beam. The 3K20 callout sits left of the support line, so it probably belongs to the neighbouring beam.",
+   "The stirrup text K8@5\"C/C is overprinted, so the spacing 5 is read with some doubt. Only one spacing is shown, so I used it for both end and middle zones."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgD9meLW771q3nkQRxe",
+ "input_tokens": 3550,
+ "output_tokens": 1198,
+ "cost_usd": 0.01908
+}

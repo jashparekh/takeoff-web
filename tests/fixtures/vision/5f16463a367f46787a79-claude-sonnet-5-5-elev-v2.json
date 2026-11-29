@@ -1,0 +1,61 @@
+{
+ "crop_sha256": "5f16463a367f46787a79974c6819588632997be4576596e1517b33f9e008d195",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B31",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B31",
+  "b_in": 9.0,
+  "D_in": 24.0,
+  "top_through": [
+   {
+    "nos": 2,
+    "dia": 16
+   },
+   {
+    "nos": 1,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 20,
+    "support": "right",
+    "length_in": 65
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 20
+   }
+  ],
+  "bottom_extra": [
+   {
+    "nos": 3,
+    "dia": 20
+   }
+  ],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 8.0
+  },
+  "unsure": [
+   "extra_top"
+  ],
+  "unreadable": [
+   "The left support has a 5'-5\" bracket but no bar callout of its own. The 3K25 at the left edge belongs to the neighbouring elevation, so the left extra top bar is left out.",
+   "Stirrup text is overprinted. K10 is read from the left zone only, and the middle and right zones show only partly legible spacings (8\" and 6\")."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWforHnjt89rSXoEphZz",
+ "input_tokens": 3900,
+ "output_tokens": 779,
+ "cost_usd": 0.01559
+}

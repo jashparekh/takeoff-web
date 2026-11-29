@@ -1,0 +1,41 @@
+{
+ "crop_sha256": "38324050be6ea2fd79778c26aeeecd357fb64050b6301ff2724512fd19e7a7b4",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B4",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B4",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 5.0,
+   "mid_in": 8.0
+  },
+  "unsure": [
+   "bottom_through",
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "Both bottom callouts, 3K20 and 2K20+1k20, point to the same shorter bottom line, which runs between the 1'-9\" marks. It is unclear which callout is the through bar and which is the extra bar, so I left both bottom fields empty.",
+   "The stirrup text overlaps itself. I read K8@5\"C/C at the ends and @8\"C/C in the middle, but the overprinting makes this less certain."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWf2b7io3ZruEv6Nuiin",
+ "input_tokens": 3844,
+ "output_tokens": 837,
+ "cost_usd": 0.016058
+}

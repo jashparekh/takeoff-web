@@ -1,0 +1,57 @@
+{
+ "crop_sha256": "58f758e4c1cf1587fadc84dd49ab8f1d61051de65e77dc478348a745f760780b",
+ "model": "claude-opus-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B79",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B79",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 20,
+    "support": "left",
+    "length_in": 51
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "bottom_extra": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [
+   "bottom_through",
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "The two 3K16 bottom callouts have similar leaders, so it is not certain which one is the full-length bar. I read one as the through bar and the other as the shorter extra bar, which is curtailed at 2'-6\" and 1'-8\" from the supports."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgWbwUjJrKuSUjcexBD",
+ "input_tokens": 3836,
+ "output_tokens": 644,
+ "cost_usd": 0.028224
+}

@@ -1,0 +1,49 @@
+{
+ "crop_sha256": "a7fa0c0dee549d58915e5e3e20c2615a0dcfdadda4c6a2c7007d01b3e446eae0",
+ "model": "claude-opus-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B23",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B23",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 2,
+    "dia": 16,
+    "support": "left",
+    "length_in": 36
+   }
+  ],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 7.0,
+   "mid_in": 9.0
+  },
+  "unsure": [
+   "extra_top",
+   "bottom_through",
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "Bottom callouts 2K16 and 3K12: both leaders reach the two closely spaced bottom bar lines, one full length and one starting 1'-9\" from the left support, so it is unclear which callout is the through bar and which is the extra bar.",
+   "A top bar line runs over the right support into the next beam, but no callout or length for it is visible in this crop, so any extra top bar over the right support could not be read."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgMzrNVqVL1hfnVqDMC",
+ "input_tokens": 3660,
+ "output_tokens": 1382,
+ "cost_usd": 0.04228
+}

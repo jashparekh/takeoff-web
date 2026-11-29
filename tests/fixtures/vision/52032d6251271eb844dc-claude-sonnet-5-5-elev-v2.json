@@ -1,0 +1,55 @@
+{
+ "crop_sha256": "52032d6251271eb844dc80a22343796723f01ea7517ffc403a61a3fddd645fd4",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B67",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B67",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 20,
+    "support": "left",
+    "length_in": 60
+   },
+   {
+    "nos": 2,
+    "dia": 16,
+    "support": "right",
+    "length_in": 60
+   }
+  ],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 8.0
+  },
+  "unsure": [
+   "bottom_through",
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "Two bottom callouts, 3K25 and 3K20, point to bar lines that both span nearly the same length, so I cannot tell which is the through bar and which is the shorter extra bar.",
+   "The 3'-0\" and 2'-0\" brackets at the bottom ends are not clearly tied to either bottom callout.",
+   "The stirrup text is overprinted (K10 and the diameter symbol overlap), but I read it as K10@6\" at both ends and @8\" in the middle."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfxGHPjkcPUnBC3XTSn",
+ "input_tokens": 3976,
+ "output_tokens": 1475,
+ "cost_usd": 0.022702
+}

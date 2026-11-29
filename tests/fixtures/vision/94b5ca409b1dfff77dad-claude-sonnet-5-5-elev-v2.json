@@ -1,0 +1,56 @@
+{
+ "crop_sha256": "94b5ca409b1dfff77dad1808934072a66f2652fb55552694b1cfa33114190315",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "HB1",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "HB1",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 2,
+    "dia": 12,
+    "support": "left",
+    "length_in": null
+   },
+   {
+    "nos": 2,
+    "dia": 12,
+    "support": "right",
+    "length_in": null
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": null,
+   "end_in": null,
+   "mid_in": null
+  },
+  "unsure": [
+   "top_through",
+   "stirrup_dia",
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "stirrup note is overprinted and garbled (reads like K10?6\"C/C), so diameter and spacing are not clear",
+   "no top through bars are clearly shown; the elevation is only a small partial view",
+   "extra top bar supports are inferred from the two EQ brackets"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgBNPruqBZufJzfMsFt",
+ "input_tokens": 3217,
+ "output_tokens": 279,
+ "cost_usd": 0.009224
+}
