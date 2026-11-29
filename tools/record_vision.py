@@ -35,7 +35,8 @@ def disagrees(e, sha: str, first_model: str) -> bool:
     st = e.stirrup or {}
     ocr = from_spec(SimpleNamespace(b_in=e.b_in, D_in=e.D_in, stirrup_dia=st.get('dia'), stirrup_end_in=st.get('end_in'),
                                     stirrup_mid_in=st.get('mid_in'), bars=e.bars))
-    return 'disagree' in reconcile(ocr, from_model(vision.ElevationReading(**d['reading'])))[1].values()
+    return 'disagree' in reconcile(ocr, from_model(vision.ElevationReading(**d['reading'])),
+                                   kind='S' if e.name else 'C')[1].values()
 
 
 def main(argv=None):

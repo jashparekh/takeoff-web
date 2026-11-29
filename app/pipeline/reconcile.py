@@ -16,6 +16,26 @@ from .vision import ElevationReading
 ROLES = ('Top through', 'Top main', 'Extra top @ support', 'Bottom through', 'Bottom extra')
 FIELDS = ('size', 'stirrup_dia', 'stirrup_end_in', 'stirrup_mid_in') + ROLES
 NEEDED = ('size', 'Bottom through')                  # without these the beam can't be quantified
+# Bars every beam of a kind has (pilot workbook: all 88 spans have top and bottom through bars, all 27 cantilevers
+# top main and bottom through, none of them top through). An empty reading for one of these means "not read", never
+# "none drawn": a cantilever part's top bars are often called out only on the span's elevation (B88-cant).
+REQUIRED = {'S': ('Top through', 'Bottom through'), 'C': ('Top main', 'Bottom through')}
+TOP_ROLE = {'S': ('Top main', 'Top through'), 'C': ('Top through', 'Top main')}     # (wrong name, right name)
+
+
+def for_kind(reading: dict | None, kind: str | None) -> dict | None:
+    """A reading in the terms of the beam's kind: a cantilever's top bars are top main (a span's top through), and
+    an empty required role is unknown."""
+    if reading is None or kind not in REQUIRED:
+        return reading
+    out = dict(reading)
+    wrong, right = TOP_ROLE[kind]
+    if out.get(wrong) and not out.get(right):
+        out[right], out[wrong] = out[wrong], ()
+    for role in REQUIRED[kind]:
+        if out.get(role) == ():
+            out[role] = None
+    return out
 
 
 def from_spec(spec) -> dict:
@@ -60,8 +80,9 @@ def norm(v):
     return v
 
 
-def reconcile(ocr: dict, model: dict, escalated: dict | None = None) -> tuple[dict, dict, float]:
-    """Returns (merged values, status per field, confidence)."""
+def reconcile(ocr: dict, model: dict, escalated: dict | None = None, kind: str | None = None) -> tuple[dict, dict, float]:
+    """Returns (merged values, status per field, confidence). `kind` ('S' span, 'C' cantilever) applies `for_kind`."""
+    ocr, model, escalated = for_kind(ocr, kind), for_kind(model, kind), for_kind(escalated, kind)
     merged, status = {}, {}
     for f in FIELDS:
         o, m, e = ocr.get(f), model.get(f), (escalated or {}).get(f)
@@ -81,7 +102,8 @@ def reconcile(ocr: dict, model: dict, escalated: dict | None = None) -> tuple[di
     conf = 0.95
     if any(s in ('model_only', 'ocr_only', 'resolved') for s in status.values()):
         conf = 0.75
-    if any(status[f] == 'missing' for f in NEEDED) or any(s == 'missing' for f, s in status.items()
+    needed = NEEDED + (REQUIRED.get(kind) or ())
+    if any(status[f] == 'missing' for f in needed) or any(s == 'missing' for f, s in status.items()
                                                           if f.startswith('stirrup')):
         conf = min(conf, 0.5)
     if 'disagree' in status.values():
