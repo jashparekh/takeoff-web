@@ -30,7 +30,9 @@ class Settings(BaseSettings):
     # crops of the drawings to the Anthropic API. The key is read by the SDK from ANTHROPIC_API_KEY.
     vision_enabled: bool = False
     vision_model: str = 'claude-sonnet-5-5'            # reads each elevation
-    vision_escalate_model: str = 'claude-opus-5-5'     # breaks ties when OCR and the first reading disagree
+    # Tie-break model when OCR and the first reading disagree, or the first refuses. Off (Jash, Nov 2026): Opus changed
+    # nothing on the pilot (373 vs 374 fields right) at twice the cost; disagreements go to Review either way.
+    vision_escalate_model: str | None = None
     vision_below_confidence: float = 0.9               # only elevations whose OCR reading is less complete than this
     vision_max_calls_per_sheet: int = 150              # cost guard
 
