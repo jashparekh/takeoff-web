@@ -49,11 +49,12 @@ def test_golden_worklounge_vision_replay():
     """Recorded vision answers (tests/fixtures/vision, prompt elev-v2, 600 dpi crops) replayed: no API calls."""
     from tools.golden_report import vision_report
     r = vision_report()
-    assert r['recordings'] >= 75 and r['elevations_replayed'] >= 50         # 55 first readings + 20 tie-breaks; 52
-    assert r['fields_right'] - r['fields_right_ocr_alone'] >= 35            # 320 vs 275 of 405 fields when recorded
-    assert r['fields_silently_wrong'] <= 10                                 # 8: both readers agree and are wrong
+    # Mac (Tesseract 5.5) / CI on Ubuntu (5.3) when recorded: OCR sends slightly different elevations on each.
+    assert r['recordings'] >= 81 and r['elevations_replayed'] >= 50         # 52 / 53 replayed
+    assert r['fields_right'] - r['fields_right_ocr_alone'] >= 35            # 320 vs 275 of 405 / 336 vs 291 of 414
+    assert r['fields_silently_wrong'] <= 11                                 # 8 / 10: both readers agree and are wrong
     assert 'B88-cant Top main' not in r['silently_wrong']                   # 'none drawn' on a cantilever is not read
-    assert r['fully_right'] >= 19                                           # 20 (16 with OCR alone)
+    assert r['fully_right'] >= 17                                           # 20 / 18 (16 with OCR alone)
 
 
 @needs_tesseract

@@ -45,6 +45,8 @@ def main(argv=None):
     ap.add_argument('--model', default=None, help='default: VISION_MODEL setting')
     ap.add_argument('--limit', type=int, default=0, help='stop after this many new calls (0 = no limit)')
     ap.add_argument('--all', action='store_true', help='also elevations OCR read completely')
+    ap.add_argument('--only', default='', help='record just these elevations (comma-separated names, e.g. B32,B43), '
+                    'whatever OCR made of them: CI\'s Tesseract sends a few elevations the Mac reads completely')
     ap.add_argument('--escalate', action='store_true',
                     help='record the escalation model for elevations whose recorded first reading disagrees with OCR')
     a = ap.parse_args(argv)
@@ -65,14 +67,17 @@ def main(argv=None):
         s = read_schedule(str(f), 1)
         img, dpi = pdf.render_gray(str(f), 1, vision.CROP_DPI)
         for e in s.elevations:
-            if not a.all and confidence(e) >= get_settings().vision_below_confidence:
+            only = {x.strip() for x in a.only.split(',') if x.strip()}
+            if only and part_name(e, s.elevations) not in only:
+                continue
+            if not a.all and not only and confidence(e) >= get_settings().vision_below_confidence:
                 continue
             png = vision.crop_from(img, dpi, list(e.box))
             sha = hashlib.sha256(png).hexdigest()
             out = vision.fixture_path(sha, model)
             if out.exists():
                 continue
-            if a.escalate and not disagrees(e, sha, first_model):
+            if a.escalate and not only and not disagrees(e, sha, first_model):
                 continue
             reading, call = vision.read(None, client, png, model)
             if call.status == 'error':                 # e.g. no credit or a network failure: retried on the next run
