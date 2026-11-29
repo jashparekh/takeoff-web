@@ -1,0 +1,63 @@
+{
+ "crop_sha256": "9197ac38baac02fe14bcebffd8e7fbb85626cf83801cc2c33118c908ded098ea",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B32",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B32",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 2,
+    "dia": 12,
+    "support": "left",
+    "length_in": 36
+   },
+   {
+    "nos": 2,
+    "dia": 12,
+    "support": "right",
+    "length_in": 36
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 8.0,
+   "mid_in": 10.0
+  },
+  "unsure": [
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "Two bottom 2K12 callouts both have leaders touching the thin line, so it is unclear which is the through bar and which is the shorter extra bar.",
+   "Stirrup text is overprinted (K8@8\"C/C reads garbled), but the spacings appear to be 8\" at the ends and 10\" in the middle."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWiXFJkhk8edpaH8A6VB",
+ "input_tokens": 3682,
+ "output_tokens": 999,
+ "cost_usd": 0.017354
+}

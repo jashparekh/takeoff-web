@@ -1,0 +1,55 @@
+{
+ "crop_sha256": "956d38f65c1abc406269ea334a8bef21b3eb1f0cc93983df756ff0aa235afc3f",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B81",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B81",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 25,
+    "support": "right",
+    "length_in": 39
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "bottom_extra": [
+   {
+    "nos": 2,
+    "dia": 16
+   }
+  ],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 7.0,
+   "mid_in": 9.0
+  },
+  "unsure": [],
+  "unreadable": [
+   "stirrup text is overprinted at the '@' symbols, but the spacings 7, 9, 7 read clearly",
+   "both bottom leaders touch the shorter inner line, so which bottom bar is through and which is extra is inferred"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWiZXyBAVtVo1fuA3vku",
+ "input_tokens": 3616,
+ "output_tokens": 988,
+ "cost_usd": 0.017112
+}

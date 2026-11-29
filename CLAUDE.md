@@ -91,7 +91,9 @@ Product rules (non-negotiable):
   elevations sent, 320 of 405 fields right vs 275 OCR alone, 12 wrong where both readers agree (mostly cantilever
   top bars: drawn on the span's elevation, so the cantilever part reads "none"), 175 left for Review; fully right
   20 of 115 (16 OCR). The Opus tie-break changed nothing on the pilot (373 vs 374 fields). B4's middle stirrups are
-  drawn 8" (both readers); the workbook has 6".
+  drawn 8" (both readers); the workbook has 6". CI's Tesseract (Ubuntu, 5.3) reads a few elevations differently from the Mac's (5.5), so it
+  sends B32/B43/B56/B81 and escalates B35/B67 too; those were recorded with `record_vision --only`. Replay matches by
+  crop hash, else by sheet + elevation (Linux renders different PNG bytes).
 - Engine from the drawings (M3): `inputs_builder.beams_from_drawings` builds `beams[]` from layout members (clear span)
   + schedule specs (size, kind, stirrups, bars) when a floor has members; **every member and spec used must be checked
   in Review** (accepted / edited / added), else `NotReady` lists what is left (the API's `not_ready`). Chajja and slab
