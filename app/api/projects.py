@@ -17,8 +17,7 @@ from sqlalchemy import func, select
 
 from ..auth.deps import CurrentUser, Db, project_role, role_on
 from ..db.models import Building, Correction, Floor, Issue, Project, ProjectMember, Run, SiteTakeoff
-from ..services.inputs_builder import NotReady, assumptions_list, build_inputs, measured_floors
-from ..engine import Calc
+from ..services.inputs_builder import NotReady, assumptions_list, build_inputs, measured_floors, project_results
 from ..services.model_builder import build_model
 from ..services.values import ensure_values, needed
 from .compare import notebook_compare
@@ -172,7 +171,7 @@ def calculate(p: Viewer, req: CalcRequest, db: Db):
     """What-if: run the engine on the project's current data with overrides. Never saved (runs are `POST /runs`,
     gated on confirmed values and Review)."""
     try:
-        r = Calc(build_inputs(p), req.overrides).run()
+        r = project_results(p, req.overrides)[1]
     except NotReady as e:
         raise HTTPException(409, str(e))
     nb = db.scalar(select(SiteTakeoff).where(SiteTakeoff.project_id == p.id)

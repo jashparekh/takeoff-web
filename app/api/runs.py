@@ -13,8 +13,7 @@ from sqlalchemy import select
 
 from ..auth.deps import CurrentUser, Db, project_role
 from ..db.models import Project, Run, SiteTakeoff, User
-from ..engine import Calc
-from ..services.inputs_builder import NotReady, build_inputs, engine_version
+from ..services.inputs_builder import NotReady, build_inputs, engine_version, project_results
 from ..services.values import ensure_values, needed
 from ..services import checks
 from ..services.diff import compare
@@ -46,8 +45,9 @@ def latest(db, p: Project) -> Run | None:
 def fingerprint(results: dict) -> tuple:
     """What a person would see change: totals and every beam's steel."""
     s = results['summary']
-    return (round(s['steel_with_wastage_kg'], 1), round(s['concrete_m3'], 3), round(s.get('total_per_sqft', 0), 1),
-            tuple((b['name'], round(b['kg'], 2)) for b in results['beams']))
+    own = (round(s['steel_with_wastage_kg'], 1), round(s['concrete_m3'], 3), round(s.get('total_per_sqft', 0), 1),
+           tuple((b['name'], round(b['kg'], 2)) for b in results['beams']))
+    return own + tuple((x['floor_id'], fingerprint(x['results'])) for x in results.get('per_floor', []))
 
 
 def floors_counted(results: dict) -> tuple | None:
@@ -61,7 +61,7 @@ def floors_counted(results: dict) -> tuple | None:
 
 def is_current(p: Project, run: Run) -> bool:
     try:
-        now = Calc(build_inputs(p)).run()
+        now = project_results(p)[1]
         then = floors_counted(run.results_json)
         # A run from before M6 counted one floor: still current while one floor is counted.
         same_floors = floors_counted(now)[0] == 1 if then is None else then == floors_counted(now)
@@ -120,8 +120,8 @@ def create_run(p: Editor, req: RunIn, user: CurrentUser, db: Db):
         raise HTTPException(409, dict(message='Not ready to calculate.', missing=missing))
     if not req.checked:
         raise HTTPException(422, 'Tick "I have checked these" to calculate.')
-    inputs = build_inputs(p)
-    run = Run(project_id=p.id, engine_version=engine_version(), inputs_json=inputs, results_json=Calc(inputs).run(),
+    inputs, results = project_results(p)
+    run = Run(project_id=p.id, engine_version=engine_version(), inputs_json=inputs, results_json=results,
               note=req.note, created_by=user.id)
     db.add(run)
     db.flush()
