@@ -50,7 +50,7 @@ def test_golden_worklounge_vision_replay():
     from tools.golden_report import vision_report
     r = vision_report()
     # Mac (Tesseract 5.5) / CI on Ubuntu (5.3) when recorded: OCR sends slightly different elevations on each.
-    assert r['recordings'] >= 81 and r['elevations_replayed'] >= 50         # 52 / 53 replayed
+    assert r['recordings'] >= 59 and r['elevations_replayed'] >= 50         # Sonnet only; 52 / 53 replayed
     assert r['fields_right'] - r['fields_right_ocr_alone'] >= 35            # 320 vs 275 of 405 / 336 vs 291 of 414
     assert r['fields_silently_wrong'] <= 11                                 # 8 / 10: both readers agree and are wrong
     assert 'B88-cant Top main' not in r['silently_wrong']                   # 'none drawn' on a cantilever is not read
