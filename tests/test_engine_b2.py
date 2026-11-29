@@ -212,3 +212,31 @@ def test_slab_spacing_cells(text, want):
 def test_slab_marks_as_ocr_reads_them(text, want):
     from app.pipeline.schedule_table import slab_mark
     assert slab_mark(text) == want
+
+
+STAIR = Path(__file__).parents[1] / 'app/data/basaveshwar/source/ND 41-05-RA-0_Staircase Details.pdf'
+
+
+@pytest.mark.skipif(not __import__('shutil').which('tesseract'), reason='tesseract not installed')
+def test_staircase_sheet_beams(client, session, proj, storage, queued):  # noqa: F811
+    """ND/41-05: classified as a staircase from its outlined title block; its beam table gives the floor beam B61 (as in
+    the workbook) and the mid-landing beams MLB1/MLB2 (not "B1"/"B2", which are floor beams)."""
+    from sqlalchemy import select
+    from app.db.models import BeamSpec, Sheet
+    from app.pipeline import stages
+    from conftest import sign_in
+    from test_scale_ocr import run_all
+    from test_uploads import post
+    sign_in(client, 'new@example.com')
+    post(client, ('nd41-05.pdf', STAIR.read_bytes()))
+    sheet = list(run_all(session, storage, queued).values())[0]
+    assert (sheet.sheet_type, sheet.drg_no) == ('staircase', 'ND/41-05')
+    stages.schedule(session, storage, sheet.id)
+    s = session.get(Sheet, sheet.id)
+    specs = {b.name: b for b in session.scalars(select(BeamSpec).where(BeamSpec.sheet_id == s.id))}
+    assert set(specs) == {'B61', 'MLB1', 'MLB2'} and '3 beams from 3 rows' in s.layout_note
+    mm = lambda x: round(x * 25.4)                                                           # noqa: E731
+    assert [(n, mm(specs[n].b_in), mm(specs[n].D_in)) for n in ('B61', 'MLB1', 'MLB2')] == \
+           [('B61', 230, 780), ('MLB1', 230, 300), ('MLB2', 230, 450)]
+    b61 = next(b for b in INPUTS['beams'] if b['name'] == 'B61')
+    assert sorted((x.role, x.nos, x.dia) for x in specs['B61'].bars) == sorted((x['role'], x['nos'], x['dia']) for x in b61['bars'])
