@@ -1,0 +1,37 @@
+{
+ "crop_sha256": "7a8a55b2fdcdfcc0c30222207759e96b6528353064d7d40580cdead093d8ab54",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B63-cant",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [
+   "top_through",
+   "bottom_through"
+  ],
+  "unreadable": [
+   "No top or bottom bar callouts are drawn on this elevation in the crop",
+   "The 3K16 callout and the 2'-6\" bracket belong to the neighbouring elevation on the right",
+   "The stirrup note is overprinted at the @ sign; it reads K8@6\"C/C, and only one spacing is given so it is used for both ends and middle"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfvJCvwJ35h7avmvk57",
+ "input_tokens": 3396,
+ "output_tokens": 765,
+ "cost_usd": 0.014442
+}

@@ -1,0 +1,54 @@
+{
+ "crop_sha256": "b689acd04b8a833482fb740bc528d300fbd70f50c347199e6acabd4efab72e19",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B80",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B80",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 25,
+    "support": "left",
+    "length_in": 66
+   },
+   {
+    "nos": 3,
+    "dia": 25,
+    "support": "right",
+    "length_in": 66
+   }
+  ],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 8.0
+  },
+  "unsure": [
+   "bottom_through",
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "Two bottom callouts, 3K25 and 3K20, are drawn, but their leaders do not clearly show which one is the full-length through bar and which is the shorter extra bar, so neither is assigned.",
+   "The stirrup diameter is read from the left zone (K10@6\"C/C). The middle and right zone notes have overprinted symbols where the K-number should be, so only the spacings (8\" middle, 6\" ends) are read."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWg8CjbnXgu2UMsUq92Q",
+ "input_tokens": 3792,
+ "output_tokens": 1299,
+ "cost_usd": 0.020574
+}

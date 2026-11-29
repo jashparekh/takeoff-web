@@ -1,0 +1,49 @@
+{
+ "crop_sha256": "784ccbd7113a8866a16b8c8ceb646559e6231d4211b96f01cadde37c8bd776f8",
+ "model": "claude-opus-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B73",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B73",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 8.0,
+   "mid_in": 10.0
+  },
+  "unsure": [
+   "top_through",
+   "extra_top",
+   "bottom_through",
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "No callout is drawn for the top through bar of B73.",
+   "A 2'-9\" bracket sits over the left support, but no bar callout appears under it in this crop; the 3K12 belongs to the neighbouring elevation's bracket.",
+   "Both bottom callouts read 2K12, and their leaders end near the shorter bar (1'-6\" from the left, 1'-0\" from the right). It is not certain which callout is the full-length through bar and which is the extra bar."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgUp2SvCtb9vvt38bbU",
+ "input_tokens": 3641,
+ "output_tokens": 771,
+ "cost_usd": 0.029984
+}

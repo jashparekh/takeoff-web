@@ -1,0 +1,47 @@
+{
+ "crop_sha256": "d9ed4fc1c42bc3aa1cd41793358e23a822efd96e9b7bbed68467eb7ab84dd82c",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B25",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B25",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": null,
+   "mid_in": null
+  },
+  "unsure": [
+   "extra_top",
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "Stirrup note is printed as overlapping text (K8 then a garbled @ and spacing), so the end and middle spacings cannot be read; only the 8 mm diameter is clear.",
+   "A 1'-9\" bracket is drawn over the left support but has no separate bar callout under it, so any extra top bar there cannot be confirmed.",
+   "A 2'-6\" bracket at the bottom right belongs to the neighbouring elevation."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWf89sbPw68hCftpw5sA",
+ "input_tokens": 3418,
+ "output_tokens": 699,
+ "cost_usd": 0.013826
+}

@@ -1,0 +1,40 @@
+{
+ "crop_sha256": "fae19246a006d7a1b838890aa05e0e46bd849c5674ded12b91feb16eaad01d66",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B80-cantL",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 20
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [
+   "top_main"
+  ],
+  "unreadable": [
+   "No top bar callout is drawn for this cantilever elevation; the EQ bracket has no bar note. The 3K25 with the 5'-6\" bracket belongs to the neighbouring elevation on the right.",
+   "The '@' in the stirrup note is overprinted and looks like a blob; I read it as K8@6\"C/C with a single spacing for the whole length."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWg7b8DvzSjUQd4e7ZWz",
+ "input_tokens": 3572,
+ "output_tokens": 903,
+ "cost_usd": 0.016174
+}

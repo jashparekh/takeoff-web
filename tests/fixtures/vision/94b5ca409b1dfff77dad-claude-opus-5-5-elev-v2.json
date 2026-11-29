@@ -1,0 +1,55 @@
+{
+ "crop_sha256": "94b5ca409b1dfff77dad1808934072a66f2652fb55552694b1cfa33114190315",
+ "model": "claude-opus-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "HB1",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "HB1",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 2,
+    "dia": 12,
+    "support": "left",
+    "length_in": null
+   },
+   {
+    "nos": 2,
+    "dia": 12,
+    "support": "right",
+    "length_in": null
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [
+   "extra_top",
+   "stirrup_dia",
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "The elevation is very short with a vertical line in the middle. It is unclear which support each of the two EQ-bracketed 2K12 top bars sits over. They are assigned left and right by their position on the drawing.",
+   "The stirrup note has overlapping characters ('K10@6\"C/C' reads like 'K1006\"C/C'). It is read as K10 at 6 inch spacing, but the diameter and spacing are not fully certain."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgZ56fbsLVZyzu2VCMu",
+ "input_tokens": 3217,
+ "output_tokens": 926,
+ "cost_usd": 0.031388
+}

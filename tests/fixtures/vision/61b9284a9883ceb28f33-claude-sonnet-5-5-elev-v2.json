@@ -1,0 +1,50 @@
+{
+ "crop_sha256": "61b9284a9883ceb28f331de2ab929555ca8b2c517dd5036207b1d0e717c5fc24",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B76",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B76",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 12,
+    "support": "left",
+    "length_in": 39
+   },
+   {
+    "nos": 3,
+    "dia": 20,
+    "support": "right",
+    "length_in": null
+   }
+  ],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 7.0,
+   "mid_in": 9.0
+  },
+  "unsure": [
+   "top_through",
+   "bottom_through",
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "No separate top through bar callout is clear; the top callouts 3K12 and 3K20 sit under the 3'-3\" and EQ brackets",
+   "Bottom callouts 2K16 and 3K16 are both clearly written, but their leaders do not show which one is the full-length through bar and which is the shorter extra bar"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWg4TZiJ2ADhpL7XJbZH",
+ "input_tokens": 3616,
+ "output_tokens": 2515,
+ "cost_usd": 0.032382
+}

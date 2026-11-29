@@ -1,0 +1,43 @@
+{
+ "crop_sha256": "4ea72fb6a8fe319260e2e23b4162992aee27f9d0118e6e08891654f4d17622a9",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B22-cant",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [
+   "top_main",
+   "extra_top"
+  ],
+  "unreadable": [
+   "No beam mark is written, only the size (9\"X18\")",
+   "No top bar callout is drawn on this elevation; the 2K20+1K25 callout has its leader in the neighbouring elevation on the right",
+   "The EQ bracket at the top left has no bar callout",
+   "The stirrup note is overprinted (K10?6\"C/C), so the @ is not clear; the 10 mm diameter and 6 inch spacing are read as K10@6\"C/C, with a single spacing shown for both end and middle"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWf5z7Qwx6dxhQRHUacF",
+ "input_tokens": 3484,
+ "output_tokens": 997,
+ "cost_usd": 0.016938
+}

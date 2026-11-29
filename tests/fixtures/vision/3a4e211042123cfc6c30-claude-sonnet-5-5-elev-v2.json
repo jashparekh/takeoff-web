@@ -1,0 +1,47 @@
+{
+ "crop_sha256": "3a4e211042123cfc6c30cd2d632c72abebd0d2aed708143720a97c1ea3c5da46",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B35",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B35",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 20
+   }
+  ],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 6.0,
+   "mid_in": 8.0
+  },
+  "unsure": [
+   "extra_top",
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "The EQ bracket over the left support has no readable top callout, so any extra top bar there is not given.",
+   "There are two 3K16 callouts on the bottom, but they seem to point at the same line. I could not tell if they are one through bar or a through bar plus an extra bar.",
+   "The stirrup text is overprinted, so the 8 mm dia, 6 inch end spacing and 8 inch middle spacing are partly uncertain."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfqVH3fmFekBcsrn2H3",
+ "input_tokens": 4045,
+ "output_tokens": 1063,
+ "cost_usd": 0.01872
+}

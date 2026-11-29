@@ -1,0 +1,44 @@
+{
+ "crop_sha256": "784ccbd7113a8866a16b8c8ceb646559e6231d4211b96f01cadde37c8bd776f8",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B73",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B73",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 8.0,
+   "mid_in": 10.0
+  },
+  "unsure": [
+   "top_through",
+   "extra_top"
+  ],
+  "unreadable": [
+   "No top bar callout is visible for this beam. The 3K12 at top left sits under the neighbouring beam's bracket.",
+   "The 2'-9\" bracket at the left of this beam has no callout, so the extra top bar over that support is unknown.",
+   "Two 2K12 callouts point to the same bottom line; I read them as one through bar.",
+   "The stirrup text overlaps (K8@8\"C/C), so the diameter and end spacing are read with some uncertainty.",
+   "The 1'-6\" and 1'-0\" brackets at the bottom ends are not tied to any bar."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWg2f3j9Hydk8rVtWooW",
+ "input_tokens": 3641,
+ "output_tokens": 1056,
+ "cost_usd": 0.017842
+}

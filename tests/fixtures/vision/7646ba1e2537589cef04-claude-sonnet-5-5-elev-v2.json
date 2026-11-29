@@ -1,0 +1,39 @@
+{
+ "crop_sha256": "7646ba1e2537589cef04977e34efe53730a02b2ca04a3030c7ea604f0f143aa2",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B81-cant",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": null
+  },
+  "unsure": [
+   "top_main",
+   "bottom_through",
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "beam mark is not shown, only the size (9\"X18\")",
+   "no bar callouts are visible above or below the part to the right of the column; the EQ bracket on top has no callout",
+   "the 3K25 under the 3'-3\" bracket and the K16 at the bottom left belong to the neighbouring elevation on the left, so they are left out",
+   "stirrup note is overprinted (K10 then 6\"C/C with a smudged character between); read as K10 at 6\" but only one spacing is given, so the middle zone is left empty"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWg94exKtaEQAQqW9oHf",
+ "input_tokens": 3418,
+ "output_tokens": 1050,
+ "cost_usd": 0.017336
+}

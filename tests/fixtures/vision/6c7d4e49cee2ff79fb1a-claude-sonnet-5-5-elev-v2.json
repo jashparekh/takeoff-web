@@ -1,0 +1,42 @@
+{
+ "crop_sha256": "6c7d4e49cee2ff79fb1a168c72cf091ec64a13ba2a3bfffcab2c31c06f04c250",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B7-cant",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 20
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [
+   "top_through",
+   "top_main",
+   "extra_top"
+  ],
+  "unreadable": [
+   "No top bar callout is drawn over this elevation. The 2K20+1K25 text sits over the neighbouring left elevation, so top bars are not given here even though an EQ bracket is drawn above this beam.",
+   "The @ in the stirrup note is overprinted by a dot. I read it as K10@6\"C/C with one spacing for the whole length."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWf3nX6YU1MAw9oQLoeC",
+ "input_tokens": 3340,
+ "output_tokens": 735,
+ "cost_usd": 0.01403
+}

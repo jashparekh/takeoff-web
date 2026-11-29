@@ -1,0 +1,42 @@
+{
+ "crop_sha256": "a908af8e6316acd93ed34d9529996b466e871607a2ff6a71bbceff4628304ce5",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B58-cant",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 24.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 20
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 4.0,
+   "mid_in": 4.0
+  },
+  "unsure": [
+   "top_through",
+   "extra_top"
+  ],
+  "unreadable": [
+   "no beam mark is visible, only the size (9\"X24\")",
+   "no top bar callouts are visible in this crop, even though the EQ and 2'-0\" brackets are drawn at the top right",
+   "stirrup text K10@4\"C/C is overprinted around the @ sign, and only one spacing is given so it is applied to both end and middle"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfuPsTg6K7SKt96m2Gr",
+ "input_tokens": 3462,
+ "output_tokens": 638,
+ "cost_usd": 0.013304
+}

@@ -1,0 +1,40 @@
+{
+ "crop_sha256": "7ca4747456028fe074b6f25aab5e9139ee54c8fa22f7adb32b11e17bd5301eb1",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B39-cant",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [
+   "top_main"
+  ],
+  "unreadable": [
+   "No top bar callout is visible over this cantilever part. The 2K16 at the left edge belongs to the neighbouring elevation. The EQ bracket above has no callout under it.",
+   "The stirrup note is K8@6\"C/C, with the @ overprinted by the bar marker. Only one spacing is given, so it is applied to both ends and middle."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfpwtQhEDY5W6Ksu9MB",
+ "input_tokens": 3330,
+ "output_tokens": 726,
+ "cost_usd": 0.01392
+}

@@ -1,0 +1,42 @@
+{
+ "crop_sha256": "638d38f3614964a963300dfedc99f3ad9423fe059e933924a63f96058b09ca37",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B82-cant",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 6.0,
+   "mid_in": null
+  },
+  "unsure": [
+   "top_through",
+   "extra_top",
+   "bottom_through",
+   "bottom_extra",
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "beam mark is not shown, only the size (9\"X18\")",
+   "no top or bottom bar callouts are visible on this elevation in the crop",
+   "the EQ bracket at the top has no bar callout under it",
+   "the 2K16 under the 3'-3\" bracket and the K8@7\" stirrup note appear to belong to the neighbouring elevation on the right",
+   "only the K8@6\"C/C stirrup note is visible, so the middle spacing is not shown"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWg72Y9rYwVei3aZoVza",
+ "input_tokens": 3347,
+ "output_tokens": 861,
+ "cost_usd": 0.015304
+}

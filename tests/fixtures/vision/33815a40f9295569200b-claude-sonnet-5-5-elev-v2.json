@@ -1,0 +1,49 @@
+{
+ "crop_sha256": "33815a40f9295569200b29be09d625f686e7a714afffe89b2ad195bc4d43c7cc",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B56",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B56",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 20
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 16,
+    "support": "right",
+    "length_in": 24
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [],
+  "unreadable": [
+   "stirrup note is overprinted with overlapping characters, read as K8@6\"C/C; only one spacing is given so it is applied to both end and middle zones"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWiYoeUNtK6MjvhLKaJp",
+ "input_tokens": 3572,
+ "output_tokens": 579,
+ "cost_usd": 0.012934
+}

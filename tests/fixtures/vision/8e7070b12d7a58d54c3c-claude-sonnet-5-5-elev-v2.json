@@ -1,0 +1,39 @@
+{
+ "crop_sha256": "8e7070b12d7a58d54c3cc5b4659307ede8d0d6a1e92876e2ffb26d582c439776",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B66-cantR",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 20
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [
+   "top_main"
+  ],
+  "unreadable": [
+   "No beam mark, only the size (9\"X18\"), so this is probably a cantilever part. A top bar is drawn with a hook at the left end, but it has no callout. The EQ bracket at the top has no callout either. The 3K20 under the 5'-0\" bracket on the right belongs to the neighbouring elevation. A single stirrup note K10@6\"C/C covers the whole length, so I used 6 inch spacing for both ends and middle."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfwiAN3jFqhiFddKdrt",
+ "input_tokens": 3746,
+ "output_tokens": 867,
+ "cost_usd": 0.016162
+}

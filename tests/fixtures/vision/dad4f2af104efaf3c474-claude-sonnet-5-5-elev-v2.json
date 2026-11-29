@@ -1,0 +1,59 @@
+{
+ "crop_sha256": "dad4f2af104efaf3c4746f094318ed0ce50eceb0fccc364e3f5c21f23d8fa26e",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B87",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B87",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 25,
+    "support": "left",
+    "length_in": 60
+   },
+   {
+    "nos": 2,
+    "dia": 16,
+    "support": "left",
+    "length_in": 60
+   },
+   {
+    "nos": 3,
+    "dia": 16,
+    "support": "right",
+    "length_in": 60
+   }
+  ],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 9.0
+  },
+  "unsure": [
+   "bottom_through",
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "Bottom bars: 3K25 and 3K20 are both called out, but their leaders touch the same shorter line, so I cannot tell which is the through bar and which is the extra bar. The 2'-9\" and 1'-9\" brackets at the bottom ends are also unclear."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgAkTPT6JxjEYd17VB3",
+ "input_tokens": 4012,
+ "output_tokens": 976,
+ "cost_usd": 0.017784
+}

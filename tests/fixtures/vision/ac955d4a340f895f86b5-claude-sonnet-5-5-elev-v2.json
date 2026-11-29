@@ -1,0 +1,44 @@
+{
+ "crop_sha256": "ac955d4a340f895f86b5eb628976e324621e2f8c0cda2ac17d95eb49213e453d",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B34-cant",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": null,
+   "end_in": null,
+   "mid_in": null
+  },
+  "unsure": [
+   "top_main",
+   "extra_top",
+   "stirrup_dia",
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "No beam mark is shown, only the size (9\"X18\"), so this may be a cantilever part, but I cannot confirm that.",
+   "The top bars of this part are not clear: an EQ bracket sits at the right end with no callout, and the 3K16 on the left seems to belong to the neighbouring beam.",
+   "The stirrup note below the beam is overprinted (K8 and 6\"C/C overlap), so the diameter and spacing are not clear."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfnfaafx4pVqCTvf3fr",
+ "input_tokens": 3440,
+ "output_tokens": 1046,
+ "cost_usd": 0.01734
+}

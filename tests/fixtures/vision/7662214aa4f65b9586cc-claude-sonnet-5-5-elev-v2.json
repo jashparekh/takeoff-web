@@ -1,0 +1,57 @@
+{
+ "crop_sha256": "7662214aa4f65b9586cc99e7fd5dfce5bbf3710081798456be07710375c76d34",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B65",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B65",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 25
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 25,
+    "support": "right",
+    "length_in": null
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 25
+   }
+  ],
+  "bottom_extra": [
+   {
+    "nos": 3,
+    "dia": 25
+   }
+  ],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 6.0,
+   "mid_in": 8.0
+  },
+  "unsure": [
+   "extra_top"
+  ],
+  "unreadable": [
+   "Two 3K25 top callouts sit under the same EQ bracket, so it is unclear which is the through bar and which is the extra top bar over the right support",
+   "Stirrup text is overprinted in places, so the K8 prefix and the spacings are only partly legible"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfvqnDVMwLtKkLkcNJr",
+ "input_tokens": 3746,
+ "output_tokens": 1340,
+ "cost_usd": 0.020892
+}

@@ -1,0 +1,42 @@
+{
+ "crop_sha256": "29ac1d8e701c512f9901d93d6f0de6a50e4cfc89e280f3ac16dc4450614c0c7b",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B21",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B21",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 25
+   }
+  ],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [],
+  "unreadable": [
+   "The crop cuts off the left side of the drawing, which belongs to the neighbouring elevation, so I did not read it. The 2'-9\" dimension and the shorter bottom bar on the left appear to belong to that neighbour."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWf5R8XiJX8cqmsRJdKj",
+ "input_tokens": 3599,
+ "output_tokens": 845,
+ "cost_usd": 0.015648
+}

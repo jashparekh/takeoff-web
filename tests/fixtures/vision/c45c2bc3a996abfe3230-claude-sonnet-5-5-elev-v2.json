@@ -1,0 +1,65 @@
+{
+ "crop_sha256": "c45c2bc3a996abfe3230d804696a1b9ede28356893bf4337e3c3ab64a760c28c",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B44",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B44",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 2,
+    "dia": 20,
+    "support": "right",
+    "length_in": null
+   },
+   {
+    "nos": 1,
+    "dia": 25,
+    "support": "right",
+    "length_in": null
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 20
+   }
+  ],
+  "bottom_extra": [
+   {
+    "nos": 3,
+    "dia": 20
+   }
+  ],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 8.0
+  },
+  "unsure": [
+   "extra_top"
+  ],
+  "unreadable": [
+   "Left-support extra top bar (5'-6\" bracket): its callout is cut off at the crop edge (only '1K25' partly visible), so it is left out",
+   "Right-support extra top bar: its length bracket is not visible in the crop",
+   "Stirrup text is overprinted (K10 with a symbol over the 6\"C/C, and a symbol before 8\" and 6\"), so the stirrup diameter is read only from the K10",
+   "Two 3K20 bottom callouts point at two lines: assumed one is the full-length through bar and one the shorter extra bar from the 3'-3\" bracket"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfrhw5PDJvLnS4a33bb",
+ "input_tokens": 4012,
+ "output_tokens": 1326,
+ "cost_usd": 0.021284
+}

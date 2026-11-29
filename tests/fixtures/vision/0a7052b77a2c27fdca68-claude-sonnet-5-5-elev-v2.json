@@ -1,0 +1,54 @@
+{
+ "crop_sha256": "0a7052b77a2c27fdca681e0c8860d81828c81d84e914b7f5d0aaa51de62b2fb7",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B30",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B30",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 2,
+    "dia": 16
+   },
+   {
+    "nos": 1,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 25,
+    "support": "right",
+    "length_in": 36
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 8.0,
+   "mid_in": 10.0
+  },
+  "unsure": [],
+  "unreadable": [
+   "3K12 is called out twice at the bottom, but only one bottom bar line is drawn. I read both callouts as the same through bar.",
+   "The left stirrup note is overprinted (K8 over \u00d88). I read it as 8 inch spacing."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfoKqTXqKiBLWnxrfbA",
+ "input_tokens": 3700,
+ "output_tokens": 805,
+ "cost_usd": 0.01545
+}

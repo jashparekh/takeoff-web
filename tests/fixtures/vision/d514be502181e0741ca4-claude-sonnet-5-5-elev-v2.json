@@ -1,0 +1,42 @@
+{
+ "crop_sha256": "d514be502181e0741ca43ccf8b2975a569151bc11321be6a0053c2a686f73a24",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B84-cant",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 6.0,
+   "mid_in": null
+  },
+  "unsure": [
+   "top_through",
+   "extra_top",
+   "bottom_through",
+   "bottom_extra",
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "Beam mark is not shown; the label in the middle is only the size (9\"X18\"), and the elevation appears to be cut off at the left edge",
+   "Top callout is cut off at the left edge (reads ...K16+1K20), so number of bars and the first diameter are not visible and it may belong to the neighbouring elevation",
+   "No bottom bar callouts are visible in this crop",
+   "Stirrup note is partly obscured by a dot over the diameter (K8?6\"C/C); the 8 mm diameter and 6 inch spacing are my best reading, and it is unclear whether the ends and middle differ",
+   "Spacing and diameter of the stirrup note on the left belong to the neighbouring elevation"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWg9vnxGxD9LjSC8GaNQ",
+ "input_tokens": 3389,
+ "output_tokens": 362,
+ "cost_usd": 0.010398
+}

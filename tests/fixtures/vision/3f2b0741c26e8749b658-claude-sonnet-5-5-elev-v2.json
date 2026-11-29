@@ -1,0 +1,58 @@
+{
+ "crop_sha256": "3f2b0741c26e8749b6589ce6a1714eeef06a3220a7d3af580d0841e496cc55a2",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B13",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B13",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 16,
+    "support": "right",
+    "length_in": null
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 2,
+    "dia": 16
+   }
+  ],
+  "bottom_extra": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 7.0,
+   "mid_in": 9.0
+  },
+  "unsure": [
+   "extra_top"
+  ],
+  "unreadable": [
+   "The left support has a 5'-6\" bracket over a short top bar, but no callout for it is visible in this crop, so it is left out",
+   "The right extra top bar 3K16 has no length bracket, so its length is not given",
+   "The bottom 2K16 and 3K16 leaders both point near the same lines, so which one is the through bar and which is the extra bar is not fully clear"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWf4bUbnzx668LNv76J9",
+ "input_tokens": 3788,
+ "output_tokens": 1408,
+ "cost_usd": 0.021656
+}

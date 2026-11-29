@@ -1,0 +1,57 @@
+{
+ "crop_sha256": "517f8244a5b87dbdd26848079027349e1cb7c28ebc392cfee9cdd2e2e53644dd",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -02.pdf",
+ "elevation": "B90",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B90",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 2,
+    "dia": 12
+   },
+   {
+    "nos": 1,
+    "dia": 16
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 20,
+    "support": "right",
+    "length_in": 60
+   }
+  ],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": null,
+   "end_in": null,
+   "mid_in": null
+  },
+  "unsure": [
+   "bottom_through",
+   "bottom_extra",
+   "stirrup_dia",
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "The crop cuts off the left part of the beam, so the left support and the left end of the bars are not visible.",
+   "Bottom callouts 3K16 and 2K16+1K12 are both visible, but I cannot tell which belongs to the full-length bar and which is the shorter extra bar, because the leaders are ambiguous.",
+   "The 1'-9\" bracket at the bottom right is unclear, so I cannot say whether it is a cantilever or a bar length.",
+   "Stirrup notes read @8\"C/C and @6\"C/C, but the diameter is hidden under an overlapping symbol, with no K-number shown.",
+   "Because the left of the beam is cut off, I cannot tell which stirrup spacing applies to the end zone and which to the middle zone."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgDyNbfkCfZ8nao33dV",
+ "input_tokens": 3677,
+ "output_tokens": 1212,
+ "cost_usd": 0.019474
+}

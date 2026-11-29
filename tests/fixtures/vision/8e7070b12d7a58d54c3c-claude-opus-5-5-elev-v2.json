@@ -1,0 +1,39 @@
+{
+ "crop_sha256": "8e7070b12d7a58d54c3cc5b4659307ede8d0d6a1e92876e2ffb26d582c439776",
+ "model": "claude-opus-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B66-cantR",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": null,
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 20
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 10,
+   "end_in": 6.0,
+   "mid_in": 6.0
+  },
+  "unsure": [
+   "top_main"
+  ],
+  "unreadable": [
+   "No top bar callout is written under the EQ bracket over this cantilever. The top bar line runs continuously from the cantilever through the column into the adjoining span. The only nearby top callout, 3K20 under the 5'-0\" bracket, sits on the neighbouring beam, so it is not certain that it is this cantilever's top main bar."
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWgSuKdY7XWdRteQueNF",
+ "input_tokens": 3746,
+ "output_tokens": 875,
+ "cost_usd": 0.032484
+}

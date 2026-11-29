@@ -1,0 +1,54 @@
+{
+ "crop_sha256": "714f2399f2526ce30a3b9453bd5339f0d42c06280ee470d782e3319a04a3ee1a",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B72",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B72",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 3,
+    "dia": 16,
+    "support": "left",
+    "length_in": null
+   },
+   {
+    "nos": 3,
+    "dia": 12,
+    "support": "right",
+    "length_in": 33
+   }
+  ],
+  "bottom_through": [],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 8.0,
+   "mid_in": 10.0
+  },
+  "unsure": [
+   "bottom_through",
+   "bottom_extra"
+  ],
+  "unreadable": [
+   "Two 2K12 bottom callouts both lead to the same short line, so I cannot tell if one is a through bar and one an extra bar, or one group labelled twice",
+   "Stirrup text is overprinted; read as K8@8\"C/C at the ends and @10\"C/C in the middle"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfykkh3aBNnEkH1z4J8",
+ "input_tokens": 3872,
+ "output_tokens": 1316,
+ "cost_usd": 0.020904
+}

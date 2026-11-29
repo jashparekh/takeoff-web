@@ -30,8 +30,8 @@ def from_spec(spec) -> dict:
 
 
 def from_model(r: ElevationReading) -> dict:
-    """The model's reading in the same form. Empty lists are answers ('none drawn'); fields the model says it could
-    not read are unknown."""
+    """The model's reading in the same form. Empty lists are answers ('none drawn'); fields the model lists in
+    `unsure` are unknown."""
     st = r.stirrups
     out = {'size': (r.b_in, r.D_in) if r.b_in and r.D_in else None,
            'stirrup_dia': st.dia, 'stirrup_end_in': st.end_in, 'stirrup_mid_in': st.mid_in}
@@ -39,6 +39,14 @@ def from_model(r: ElevationReading) -> dict:
              'Bottom through': r.bottom_through, 'Bottom extra': r.bottom_extra}
     for role, groups in lists.items():
         out[role] = tuple(sorted((g.nos, g.dia) for g in groups))
+    # A field the model names as unsure is unknown, not "none drawn" (B6, B13 in the trial: bottom bars it could see but
+    # could not tell through from extra were left empty and then counted against OCR's correct reading).
+    unsure = {'size': ['size'], 'top_through': ['Top through'], 'top_main': ['Top main'],
+              'extra_top': ['Extra top @ support'], 'bottom_through': ['Bottom through'], 'bottom_extra': ['Bottom extra'],
+              'stirrup_dia': ['stirrup_dia'], 'stirrup_spacing': ['stirrup_end_in', 'stirrup_mid_in']}
+    for u in getattr(r, 'unsure', None) or []:
+        for f in unsure.get(u, []):
+            out[f] = None
     return out
 
 

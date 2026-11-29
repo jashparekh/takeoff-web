@@ -1,0 +1,55 @@
+{
+ "crop_sha256": "a7fa0c0dee549d58915e5e3e20c2615a0dcfdadda4c6a2c7007d01b3e446eae0",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B23",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B23",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [
+   {
+    "nos": 3,
+    "dia": 16
+   }
+  ],
+  "top_main": [],
+  "extra_top": [
+   {
+    "nos": 2,
+    "dia": 16,
+    "support": "left",
+    "length_in": 36
+   }
+  ],
+  "bottom_through": [
+   {
+    "nos": 3,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [
+   {
+    "nos": 2,
+    "dia": 16
+   }
+  ],
+  "stirrups": {
+   "dia": 8,
+   "end_in": 7.0,
+   "mid_in": 9.0
+  },
+  "unsure": [],
+  "unreadable": [
+   "stirrup text is overprinted, so the K8 and the @ marks overlap; read as K8@7\" at the ends and 9\" in the middle",
+   "both bottom leaders touch nearly the same line, so which bottom bar is through and which is extra is a best reading"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWf7ScdrnDNeYs9HqjpT",
+ "input_tokens": 3660,
+ "output_tokens": 1129,
+ "cost_usd": 0.01861
+}

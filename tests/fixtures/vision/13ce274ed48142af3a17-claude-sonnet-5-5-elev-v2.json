@@ -1,0 +1,46 @@
+{
+ "crop_sha256": "13ce274ed48142af3a17369f179ce0d71feb9ee04f056463dc55d576d7dc163a",
+ "model": "claude-sonnet-5-5",
+ "prompt_version": "elev-v2",
+ "sheet": "260919_SF_BEAM SCHEDULE -01.pdf",
+ "elevation": "B73",
+ "stop_reason": "end_turn",
+ "reading": {
+  "name": "B73",
+  "b_in": 9.0,
+  "D_in": 18.0,
+  "top_through": [],
+  "top_main": [],
+  "extra_top": [],
+  "bottom_through": [
+   {
+    "nos": 2,
+    "dia": 12
+   }
+  ],
+  "bottom_extra": [],
+  "stirrups": {
+   "dia": null,
+   "end_in": null,
+   "mid_in": null
+  },
+  "unsure": [
+   "top_through",
+   "extra_top",
+   "bottom_extra",
+   "stirrup_dia",
+   "stirrup_spacing"
+  ],
+  "unreadable": [
+   "No top bar callout is visible for this beam; the 3K12 at top left belongs to the neighbouring elevation, though a top line runs along the beam",
+   "A 2'-9\" bracket at the left end of this beam has no readable callout beneath it, so the extra top bar is not read",
+   "Two 2K12 bottom callouts both point to the shorter bottom line, so I cannot tell which bar is through and which is extra",
+   "Stirrup notes overprint each other (K8/\u00d88/\u00d810 over C/C); the diameters and spacings are not legible"
+  ]
+ },
+ "error": null,
+ "request_id": "req_011ChWfzbQtFV2S8E5G3xJ4U",
+ "input_tokens": 3641,
+ "output_tokens": 1317,
+ "cost_usd": 0.020452
+}
