@@ -518,13 +518,14 @@ def vision(db: Session, storage: Storage, sheet_id, *, final: bool = True, clien
                         spec.readings = dict(spec.readings or {}, tried=vis.PROMPT_VERSION)
                         continue
                     first, second = second, None
-                merged, status, conf = rec.reconcile(ocr, rec.from_model(first))
+                merged, status, conf = rec.reconcile(ocr, rec.from_model(first), kind=spec.kind)
                 if 'disagree' in status.values():
                     second, c3 = vis.read(db, client, png, st.vision_escalate_model, project_id=s.project_id,
                                           spec_id=spec.id)
                     calls += not c3.cached
                     if second is not None:
-                        merged, status, conf = rec.reconcile(ocr, rec.from_model(first), rec.from_model(second))
+                        merged, status, conf = rec.reconcile(ocr, rec.from_model(first), rec.from_model(second),
+                                                             kind=spec.kind)
                 apply_reading(spec, merged, status, conf, first, second)
             db.flush()
             checks.run(db, s.project_id)

@@ -225,16 +225,18 @@ def vision_report() -> dict:
                 if first is not None:
                     replayed += 1
                     usd += call.cost_usd or 0
-                    merged, status, _ = reconcile(ocr, from_model(first))
+                    kind = 'S' if e.name else 'C'
+                    merged, status, _ = reconcile(ocr, from_model(first), kind=kind)
                     if 'disagree' in status.values():
                         second, c2 = vision.read(None, client, png, esc)
                         if second is not None:
                             usd += c2.cost_usd or 0
-                            merged, status, _ = reconcile(ocr, from_model(first), from_model(second))
+                            merged, status, _ = reconcile(ocr, from_model(first), from_model(second), kind=kind)
                     statuses[n], ocr_of[n] = status, ocr
             final[n] = merged
     c = collections.Counter()
     blank = lambda v: None if v in ((), None) else norm(v)                     # noqa: E731
+    silent = []
     for n, tb in truth.items():
         m = final.get(n)
         if m is None:
@@ -250,6 +252,8 @@ def vision_report() -> dict:
                 c['fields_right'] += ok
                 c['ocr_right'] += blank(ocr_of[n].get(f)) == blank(want.get(f))
                 c['silently_wrong'] += s_ == 'agree' and not ok          # both readers agree, and it's wrong
+                if s_ == 'agree' and not ok:
+                    silent.append(f'{n} {f}')
                 c['to_review'] += s_ != 'agree'
         want_bars = {r: tuple(sorted((b['nos'], b['dia']) for b in tb['bars'] if b['role'] == r)) or None for r in ROLES}
         size = m['size'] == (tb['b_in'], tb['D_in'])
@@ -260,7 +264,7 @@ def vision_report() -> dict:
     recorded = len(list(vision.FIXTURES.glob('*.json')))
     return dict(recordings=recorded, elevations_replayed=replayed, fields=c['fields'], fields_right_ocr_alone=c['ocr_right'],
                 fields_right=c['fields_right'],
-                fields_silently_wrong=c['silently_wrong'], fields_to_review=c['to_review'], fully_right=c['all'],
+                fields_silently_wrong=c['silently_wrong'], silently_wrong=silent, fields_to_review=c['to_review'], fully_right=c['all'],
                 fully_right_pct=round(100 * c['all'] / len(truth)), recorded_cost_usd=round(usd, 2),
                 note=None if recorded else 'No recordings yet: run tools.record_vision --send-crops with a key.')
 

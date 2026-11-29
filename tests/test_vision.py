@@ -175,3 +175,20 @@ def test_crop_margin_and_size():
     w, h = Image.open(__import__('io').BytesIO(png)).size
     assert max(w, h) == vision.CROP_MAX_PX                                          # (160 + 48) pt at 600 dpi, scaled down
     assert abs(w / h - (160 + 2 * vision.PAD_X_PT) / (50 + 2 * vision.PAD_Y_PT)) < 0.01
+
+
+def test_roles_follow_the_beams_kind():
+    """Every pilot span has top and bottom through bars, every cantilever top main and bottom through: an empty reading
+    of those is 'not read' (B88-cant's top bars are called out on the span's elevation), and a cantilever's top bars
+    are top main."""
+    from app.pipeline.reconcile import for_kind
+    cant_ocr = dict(OCR_B13, **{'Top through': None, 'Top main': None, 'Extra top @ support': None, 'Bottom extra': None})
+    m = dict(from_model(reading_from_truth('B13')), **{'Top through': (), 'Top main': (), 'Bottom through': ()})
+    merged, status, conf = reconcile(cant_ocr, m, kind='C')
+    assert status['Top main'] == 'missing' and merged['Top main'] is None and conf <= 0.5
+    assert status['Bottom through'] == 'ocr_only'                    # OCR's reading stands
+    assert reconcile(cant_ocr, m)[1]['Top main'] == 'agree'          # without the kind: "none drawn", as before
+    moved = for_kind(dict(m, **{'Top through': ((3, 12),)}), 'C')
+    assert moved['Top main'] == ((3, 12),) and moved['Top through'] == ()
+    assert for_kind(dict(m, **{'Top main': ((2, 16),)}), 'S')['Top through'] == ((2, 16),)
+    assert for_kind(m, None) == m
