@@ -225,6 +225,35 @@ def check_slab_waiting(ctx: Ctx) -> dict:
         ask='Check the slab panels in Review.')}
 
 
+def check_stair_waiting(ctx: Ctx) -> dict:
+    waiting = ctx.db.scalars(select(Member).where(Member.project_id == ctx.project.id, Member.kind == 'stair',
+                                                   Member.status == 'auto', Member.sheet_id.in_(live()))).all()
+    if not waiting:
+        return {}
+    return {'X-STAIR-WAIT': dict(
+        severity='low', kind='Waiting for Review', beams=[],
+        title=f'Staircase read from the drawings ({", ".join(m.name for m in waiting)}) not yet checked',
+        detail='The flights (treads, tread depth, width), landings, waist and bars were read off the staircase sheet. '
+               'They are counted once checked in Review.',
+        affects='Staircase steel and concrete', assumption='Staircase not counted yet', ask='Check the staircase in Review.')}
+
+
+def check_stair_height(ctx: Ctx) -> dict:
+    if not (ctx.results or {}).get('stairs'):
+        return {}
+    a = next((x for x in ctx.project.assumptions if x.key == 'floor_h_m'), None)
+    if a is not None and (a.confirmed_at is not None or (a.source or '').startswith('Read from')):
+        return {}
+    v = a.value if a else 3.0
+    return {'X-STAIR-HEIGHT': dict(
+        severity='medium', kind='Assumed value', beams=[],
+        title=f'Floor height for the staircase risers assumed {v:g} m',
+        detail='Riser height is the floor-to-floor height shared over all the risers of the flights; the stair sheet '
+               'does not give the height. The architectural sections do.',
+        affects='Staircase steel and concrete', assumption=f'Floor height {v:g} m',
+        ask='Confirm the floor-to-floor height (Values we need).')}
+
+
 # ---------- values ----------
 
 def read_from_drawing(a: Assumption | None) -> bool:
@@ -299,9 +328,11 @@ RULES: tuple[Rule, ...] = (
     Rule('check_repeat', 'schedule', check_repeat),
     Rule('check_slab_thickness', 'slab', check_slab_thickness),
     Rule('check_slab_waiting', 'slab', check_slab_waiting),
+    Rule('check_stair_waiting', 'stairs', check_stair_waiting),
     Rule('check_not_stated', 'values', check_not_stated),
     Rule('check_assumed_length', 'run', check_assumed_length),
     Rule('check_site_count', 'run', check_site_count),
+    Rule('check_stair_height', 'run', check_stair_height),
 )
 RULE_NAMES = tuple(r.name for r in RULES) + ('schedule_repeat',)     # older name of check_repeat, cleaned up here
 
@@ -330,6 +361,8 @@ def run(db: Session, project_id, results: dict | None = None, site: dict | None 
         groups.add('values')
     if results is not None:
         groups.add('run')
+    if db.scalar(select(Member.id).where(Member.project_id == project_id, Member.kind == 'stair').limit(1)):
+        groups.add('stairs')
     ran = [r for r in RULES if r.group in groups]
     found: dict[str, tuple[str, dict]] = {}
     for r in ran:

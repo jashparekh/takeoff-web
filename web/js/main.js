@@ -311,6 +311,17 @@ function wireFloors() {
   };
 }
 
+/* Staircases read off the stair detail sheet: each flight and landing with its working. */
+function stairPanel() {
+  const st = S.calc.stairs;
+  if (!st) return '';
+  return st.items.map(it => `<section class="panel"><div class="hd"><h2>Staircase ${esc(it.name)}</h2>
+      <span class="muted small">${fx(it.kg, 1)} kg steel · ${fx(it.concrete_m3, 2)} m³ · riser ${fx(it.riser_mm)} mm${it.count > 1 ? ` · × ${it.count}` : ''}</span></div>
+    <div class="pad stack">${steps(st.steps.filter(x => x.label.startsWith(it.name)))}
+      ${it.parts.map(p => `<div class="small"><b>${esc(p.part)}</b> · ${fx(p.kg, 1)} kg · ${fx(p.concrete_m3, 3)} m³</div>${steps(p.steps)}`).join('')}
+    </div></section>`).join('');
+}
+
 /* The whole project: the measured floor × typical floors × copies on site; floors without drawings named, not
    estimated. */
 function projectPanel() {
@@ -403,7 +414,7 @@ function mount(el, sheetId, opts = {}) {
 
 /* ---------- overview ---------- */
 function overview() {
-  const s = S.calc.summary;
+  const s = S.calc.summary, hasSt = s.stair_steel_kg != null;
   const top = [...S.members].sort((a, b) => b.kg - a.kg).slice(0, 10), mx = top[0].kg;
   const nb = S.calc.notebook?.totals;
   const open = S.issues.filter(i => i.status === 'open' && i.severity !== 'low');
@@ -412,15 +423,16 @@ function overview() {
   <div class="grid g-main">
     <div class="stack">
       <section class="panel"><div class="hd"><h2>Steel by bar size</h2><span class="muted small">kg · rates ${esc('₹/kg')} incl. Fe550 premium</span></div>
-        <div class="tw"><table><thead><tr><th>Bar</th><th class="r">Beams</th><th class="r">Slab</th><th class="r">Total</th><th class="r">+ wastage</th><th class="r">Cost ₹</th></tr></thead><tbody>
-        ${s.by_dia.map(r => `<tr><td class="mono">${r.dia} mm</td><td class="num">${fx(r.beams)}</td><td class="num">${r.slab ? fx(r.slab) : '—'}</td><td class="num">${fx(r.total)}</td><td class="num">${fx(r.with_wastage)}</td><td class="num">${fx(r.cost)}</td></tr>`).join('')}
-        <tr class="tot"><td>Total</td><td class="num">${fx(s.beam_steel_kg)}</td><td class="num">${fx(s.slab_steel_kg)}</td><td class="num">${fx(s.steel_kg)}</td><td class="num">${fx(s.steel_with_wastage_kg)}</td><td class="num">${fx(s.steel_cost)}</td></tr>
+        <div class="tw"><table><thead><tr><th>Bar</th><th class="r">Beams</th><th class="r">Slab</th>${hasSt ? '<th class="r">Stairs</th>' : ''}<th class="r">Total</th><th class="r">+ wastage</th><th class="r">Cost ₹</th></tr></thead><tbody>
+        ${s.by_dia.map(r => `<tr><td class="mono">${r.dia} mm</td><td class="num">${fx(r.beams)}</td><td class="num">${r.slab ? fx(r.slab) : '—'}</td>${hasSt ? `<td class="num">${r.stairs ? fx(r.stairs) : '—'}</td>` : ''}<td class="num">${fx(r.total)}</td><td class="num">${fx(r.with_wastage)}</td><td class="num">${fx(r.cost)}</td></tr>`).join('')}
+        <tr class="tot"><td>Total</td><td class="num">${fx(s.beam_steel_kg)}</td><td class="num">${fx(s.slab_steel_kg)}</td>${hasSt ? `<td class="num">${fx(s.stair_steel_kg)}</td>` : ''}<td class="num">${fx(s.steel_kg)}</td><td class="num">${fx(s.steel_with_wastage_kg)}</td><td class="num">${fx(s.steel_cost)}</td></tr>
         </tbody></table></div></section>
       <section class="panel"><div class="hd"><h2>Concrete and cement</h2><a class="small" href="${P}slab">Slab working</a></div>
         <div class="pad stack">${steps([
           { label: 'Beams below slab', formula: 'Σ b × (D − slab t) × L', working: `${S.members.length} beams`, value: s.beam_concrete_m3, unit: 'm³' },
           { label: 'Slab', formula: 'net area × thickness', working: `${fx(S.calc.slab.area_m2, 1)} m² × ${fx(S.calc.assumptions.slab_t_in * 25.4)} mm`, value: s.slab_concrete_m3, unit: 'm³' },
           ...s.concrete_steps])}</div></section>
+      ${stairPanel()}
       ${projectPanel()}
       ${floorsPanel()}
     </div>
