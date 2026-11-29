@@ -37,7 +37,7 @@ from . import slab_marks as smk
 from . import slab as slb
 from . import ocr, pdf
 
-CLASSIFY_VERSION = 2             # bump when the title-block reader changes, so sheets are read again
+CLASSIFY_VERSION = 3             # bump when the title-block reader changes, so sheets are read again (3: outlined title blocks)
 CALIBRATE_VERSION = 1
 SCHEDULE_VERSION = 3              # 2: tabular schedules (Building 2), also on beam layout sheets; 3: slab marks + slab schedule
 SLAB_VERSION = 2                 # 2: top-slab sheets (bars over beams)

@@ -37,7 +37,12 @@ Product rules (non-negotiable):
   for OCR) and `classify` (`classify.py`: title block from the PDF text layer → drawing no., title, revision, scale,
   date; sheet type from title keywords; floor by matching "SECOND FLOOR" / "2ND FLR" / "SF" to the project's floor
   names). No title block in the text layer (scans, text as outlines) → Tesseract OCR of the corner (`ocr.py`,
-  `text_source='ocr'`). Unclear type or floor → `needs_review` with a plain note; a `confirmed` sheet is never re-read.
+  `text_source='ocr'`). A text layer counts only with title-block or drawing-kind words (`TB_WORDS`, `TITLE_WORDS`):
+  Structnik's holds just the firms' addresses ("A-101, KANDPILE RESIDENCY" once read as the drawing number). Fields by
+  label (`labelled`: value after "DRAWING NO:" / "REVISION:" / "SHEET TITLE", or the line just below in its column),
+  else the drawing number with the most parts (ND/41-06 over ND/41); dashes normalised. "TYPICAL FLOOR PLAN (1ST & 3RD)"
+  → first floor, with a note to mark the third "same as" (`floor_keys`); a bare floor plan → beam layout, needs review.
+  `CLASSIFY_VERSION` 3. ND/41-06 and ND/41-05 read ND/41-06 / ND/41-05, R0, their titles, beam layout / staircase. Unclear type or floor → `needs_review` with a plain note; a `confirmed` sheet is never re-read.
   Then `calibrate` (`calibrate.py`, layouts/slabs/columns/footings only): OCR the feet-inch dimension strings, measure
   each dimension line, and take the largest group agreeing within 2% (≥ 2 needed) as `pt_per_in`. Statuses: `ok`
   (matches the printed scale), `differs` (pilot layout: printed 1:100, measures 1:119 — printed to fit A3), `borrowed`
