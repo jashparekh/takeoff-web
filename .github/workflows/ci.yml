@@ -8,6 +8,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30           # the suite takes ~7 min; a hang fails here instead of after GitHub's 6 hours
     services:
       postgres:
         image: postgres:16
@@ -23,7 +24,7 @@ jobs:
         with: { python-version: '3.13' }
       - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr
       - run: pip install -r requirements-dev.txt
-      - run: python -m pytest -q -rs tests 2>&1 | tee test.log; exit ${PIPESTATUS[0]}
+      - run: python -m pytest -q -rs -o faulthandler_timeout=300 tests 2>&1 | tee test.log; exit ${PIPESTATUS[0]}
       - name: Layout reader on the pilot (metrics, not a gate)
         run: python -m tools.golden_report --schedules --vision-replay
       - run: docker build -t takeoff-web . 2>&1 | tail -150 > build.log
