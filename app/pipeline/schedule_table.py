@@ -323,3 +323,79 @@ def read_tables(path: str, page_no: int, known: set[str] | None = None) -> list[
                     taken.add(fixed)
         out.append(Table(box=(xs[0], ys[0], xs[-1], ys[-1]), columns=cols, rows=rows))
     return out
+
+
+# ---------- slab schedule (Building 2) ----------
+#
+#   SLAB NOS. | TYPE | THICKNESS | REINFORCEMENT: SHORT BARS | LONG BARS | REMARKS
+#   S1        | TWO WAY | 125    | 8 T @ 150 c/c            | 8 T @ 150 c/c | –
+#
+# Short bars span the short way (spaced along the long side), long bars the long way. A one-way slab's long bars are
+# its distribution steel. SC1 "CANTILEVER CHAJJA" is a cantilever slab.
+
+@dataclass
+class SlabMark:
+    mark: str
+    two_way: bool | None
+    thk_mm: int | None
+    short: tuple | None                  # (dia, spacing mm)
+    long: tuple | None
+    remarks: str = ''
+    cells: dict = field(default_factory=dict)
+
+    @property
+    def cantilever(self) -> bool:
+        return 'CANTILEVER' in self.remarks.upper() or self.mark.upper().startswith('SC')
+
+
+SLAB_HEADS = (('mark', r'SLAB'), ('type', r'TYPE'), ('thk', r'THICK'), ('short', r'SHORT'), ('long', r'LONG'),
+              ('remarks', r'REMARK'))
+SPACING = re.compile(r'(\d{1,2})\s*[TY]?\s*[@©®]\s*(\d{2,3})')
+
+
+def spacing(text: str) -> tuple | None:
+    """'8 T @ 150 c/c' → (8, 150)."""
+    m = SPACING.search(text.replace('O', '0').replace(' ', ''))
+    if not m:
+        return None
+    d, s = int(m.group(1)), int(m.group(2))
+    return (d, s) if d in (6, 8, 10, 12, 16) and 50 <= s <= 400 else None
+
+
+def read_slab_schedule(path: str, page_no: int) -> list[SlabMark]:
+    """The slab schedule table on the page (a table whose header names SLAB and SHORT/LONG bar columns)."""
+    from .layout import render_only
+    vec = g.read_vectors(path, page_no)
+    found = grids(vec)
+    if not found:
+        return []
+    img = render_only(path, page_no, min(vec.widths(), default=0.0), DPI, max_size=12).convert('L')
+    k = DPI / 72
+    for ys, xs in found:
+        h = _header_split(ys)
+        texts = [re.sub(r'[^A-Z]', '', _cell_text(img, k, (xs[i], ys[0], xs[i + 1], ys[h - 1])).upper())
+                 for i in range(len(xs) - 1)]
+        cols = [next((key for key, rx in SLAB_HEADS if re.search(rx, t)), f'col{i}') for i, t in enumerate(texts)]
+        if 'mark' not in cols or 'short' not in cols:
+            continue
+        out = []
+        for top, bot in zip(ys[h:], ys[h + 1:]):
+            if bot - top < ROW_MIN_PT:
+                continue
+            cells = {key: _cell_texts(img, k, (xs[i], top, xs[i + 1], bot), block=key == 'remarks')
+                     for i, key in enumerate(cols)}
+            mark = next((m.group(0).replace('5', 'S', 1) if m.group(0)[0] == '5' else m.group(0)
+                         for t in cells.get('mark', [])[:1] if (m := re.search(r'[S5]C?\d', t.upper()))), None)
+            if not mark:
+                continue
+            ty = (cells.get('type') or [''])[0].upper()
+            thk = vote([size_mm(t) for t in cells.get('thk', [])])
+            out.append(SlabMark(mark=mark, two_way=('TWO' in ty) if ty else None,
+                                thk_mm=thk if thk and 75 <= thk <= 400 else None,
+                                short=vote([spacing(t) for t in cells.get('short', [])]),
+                                long=vote([spacing(t) for t in cells.get('long', [])]),
+                                remarks=' '.join((cells.get('remarks') or [''])[0].split()),
+                                cells={key: (v[0] if v else '') for key, v in cells.items()}))
+        if out:
+            return out
+    return []

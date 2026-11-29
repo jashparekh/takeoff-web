@@ -174,5 +174,34 @@ def test_schedule_stage_reads_the_table_on_the_layout_sheet(client, session, pro
     assert sorted((x.role, x.nos, x.dia, x.support) for x in b7.bars) == sorted(
         (b['role'], b['nos'], b['dia'], b.get('support')) for b in next(x for x in INPUTS['beams'] if x['name'] == 'B7')['bars'])
     assert specs['B38A'].kind == 'C' and 'Also listed in the row' in (specs['B59'].notes or '')
+    cants = stages.schedule_cants(session, s)                 # B42A (a cantilever beam) is B42's overhang on the plan
+    assert cants['B42'] is True and cants['B7'] is False
     zone = session.get(Assumption, (proj.id, 'stirrup_zone_D'))
     assert zone.value == 2 and zone.source.startswith('Read from the beam schedule')
+    # Slab panels from their marks on the plan, bars from the slab schedule (as panel members, through Review).
+    from collections import Counter
+    from app.db.models import Member
+    from app.engine import unit_wt
+    panels = session.scalars(select(Member).where(Member.sheet_id == s.id, Member.kind == 'panel')).all()
+    marks = Counter(p.data['mark'] for p in panels)
+    assert marks['S1'] == 12 and marks['S2'] == 3 and marks['S3'] == 12 and marks['SC1'] >= 4      # SC1: 5 of 7
+    assert 'slab panels from their marks and the slab schedule' in s.layout_note
+    kg = lambda ps: sum(b['nos'] * (b['length_in'] * 25.4 + b.get('extra_mm', 342)) / 1000 * unit_wt(b['dia'])   # noqa: E731
+                        for p in ps for b in p.data['bars'])
+    assert kg([p for p in panels if p.data['mark'] != 'SC1']) == pytest.approx(648.9 + 109.3 + 159.8, rel=0.01)
+    s1 = next(p for p in panels if p.data['mark'] == 'S1')
+    assert {round(b['sp'] * 25.4) for b in s1.data['bars']} == {150} and s1.data['two_way']
+
+
+@pytest.mark.skipif(not __import__('shutil').which('tesseract'), reason='tesseract not installed')
+def test_slab_schedule_table():
+    from app.pipeline.schedule_table import read_slab_schedule
+    got = {m.mark: (m.two_way, m.thk_mm, m.short, m.long, m.cantilever) for m in read_slab_schedule(str(SHEET), 1)}
+    assert got == {'S1': (True, 125, (8, 150), (8, 150), False), 'S2': (True, 125, (8, 125), (8, 150), False),
+                   'S3': (False, 125, (8, 150), (8, 200), False), 'SC1': (False, 125, (8, 150), (8, 200), True)}
+
+
+@pytest.mark.parametrize('text, want', [('8 T @ 150 c/c', (8, 150)), ('8T@125c/c', (8, 125)), ('—', None)])
+def test_slab_spacing_cells(text, want):
+    from app.pipeline.schedule_table import spacing
+    assert spacing(text) == want
