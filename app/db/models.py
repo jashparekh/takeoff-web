@@ -23,7 +23,7 @@ JOB_STATUSES = ('queued', 'running', 'done', 'failed')
 CLASSIFY_STATUSES = ('auto', 'needs_review', 'confirmed')     # confirmed = a person set or checked it
 # ok: dimensions agree with the printed scale. differs / borrowed / unchecked: a person must look.
 SCALE_STATUSES = ('ok', 'differs', 'borrowed', 'unchecked', 'not_needed', 'confirmed')
-MEMBER_KINDS = ('beam', 'column', 'slab_panel', 'panel')   # panel: a slab panel's bottom bars (M5)
+MEMBER_KINDS = ('beam', 'column', 'slab_panel', 'panel', 'stair')   # panel: a slab panel's bars (M5); stair (M6)
 BAR_ROLES = ('Top through', 'Top main', 'Bottom through', 'Bottom extra', 'Extra top @ support')
 SPEC_KINDS = ('S', 'C')            # span, cantilever (engine's `kind`)
 # auto: read by the pipeline, not looked at. accepted / edited / added / rejected: a person decided (Review, M2).

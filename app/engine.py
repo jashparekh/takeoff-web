@@ -50,6 +50,7 @@ CONVENTIONS = dict(
     cant_extra_top_full=0,        # 1: a cantilever's extra top bars run its full length + Ld
     support_w_mm=230,             # extra top bar over an interior support: L/3 each side + this width
     slab_bar_extra_mm=0,          # added to every slab bar (anchorage into beams + cranks), on top of the allowance
+    floor_h_m=3.0,                # floor to floor, for staircase risers (from the architectural sections)
 )
 
 
@@ -336,6 +337,8 @@ class Calc:
         beams = [self.beam(b) for b in self.inputs['beams']]
         cb = self.chajja()
         slab = self.slab(beams)
+        stairs = self.stairs()
+        stair_dia = (stairs or {}).get('kg_by_dia', {})
         by_beam = {d: 0.0 for d in DIAS}
         for b in beams:
             for d, v in b['kg_by_dia'].items():
@@ -351,13 +354,16 @@ class Calc:
         slab_dia[dd] = slab_dia.get(dd, 0) + slab['dist_kg']
         for d in DIAS:
             sl = slab_dia.get(d, 0.0)
-            tot = by_beam[d] + sl
+            st = stair_dia.get(d, 0.0)
+            tot = by_beam[d] + sl + st
             ww = tot * (1 + a['steel_wastage'])
             cost = ww * (a[f'rate_{d}'] + a['fe550_premium'])
             steel_cost += cost
-            rows.append(dict(dia=d, beams=by_beam[d], slab=sl, total=tot, with_wastage=ww, cost=cost))
+            rows.append(dict(dia=d, beams=by_beam[d], slab=sl, total=tot, with_wastage=ww, cost=cost,
+                             **({'stairs': st} if stairs else {})))
         beam_conc = sum(b['concrete']['value'] for b in beams)
-        conc = (beam_conc + slab['concrete_m3']) * (1 + a['conc_wastage'])
+        stair_conc = stairs['concrete_m3'] if stairs else 0.0
+        conc = (beam_conc + slab['concrete_m3'] + stair_conc) * (1 + a['conc_wastage'])
         bags = conc * a['cement_kg_m3'] / a['bag_kg']
         steel = sum(r['with_wastage'] for r in rows)
         rmc = conc * a['rate_rmc']
@@ -377,14 +383,75 @@ class Calc:
             total_per_sqft=(steel_cost + rmc) / area, kg_per_sqft=steel / area, kg_per_m3=steel / conc,
             by_dia=rows,
             concrete_steps=[
-                Step('Total concrete', '(beams below slab + slab) × (1 + wastage)',
-                     f"({beam_conc:.2f} + {slab['concrete_m3']:.2f}) × {1 + a['conc_wastage']:g}", conc, 'm³').json(),
+                (Step('Total concrete', '(beams below slab + slab + stairs) × (1 + wastage)',
+                      f"({beam_conc:.2f} + {slab['concrete_m3']:.2f} + {stair_conc:.2f}) × {1 + a['conc_wastage']:g}",
+                      conc, 'm³') if stairs else
+                 Step('Total concrete', '(beams below slab + slab) × (1 + wastage)',
+                      f"({beam_conc:.2f} + {slab['concrete_m3']:.2f}) × {1 + a['conc_wastage']:g}", conc, 'm³')).json(),
                 Step('Cement', 'concrete × cement content / bag weight',
                      f"{conc:.2f} × {a['cement_kg_m3']:g} / {a['bag_kg']:g}", bags, 'bags').json(),
             ])
+        if stairs:
+            summary |= dict(stair_steel_kg=stairs['kg'], stair_concrete_m3=stair_conc)
         if self.inputs.get('scope'):
             summary['project'] = self.project(summary, self.inputs['scope'])
-        return dict(assumptions=a, summary=summary, beams=beams, members=list(merged.values()), chajja=cb, slab=slab)
+        return dict(assumptions=a, summary=summary, beams=beams, members=list(merged.values()), chajja=cb, slab=slab,
+                    **({'stairs': stairs} if stairs else {}))
+
+    # ---------------- staircases ----------------
+    def stairs(self) -> dict | None:
+        """Open-well staircases: flights (waist slab on the slope, steps on it) and landings, from the stair detail
+        sheet. Risers are the floor height shared over all the risers of the floor's flights."""
+        items = self.inputs.get('stairs') or []
+        if not items:
+            return None
+        a = self.a
+        out, kg_by, conc, steps = [], {}, 0.0, []
+        for st in items:
+            n = st.get('count', 1)
+            t = st['waist_mm']
+            (dm, sm), (dd, sd) = st['main'], st['dist']
+            H = a['floor_h_m'] * 1000
+            risers = sum(f['treads'] + 1 for f in st['flights'])
+            R = H / risers
+            steps.append(Step(f"{st['name']}: riser", 'floor height / risers of all flights',
+                              f"{H:,.0f} / {risers}", R, 'mm').json())
+            rows = []
+            for i, f in enumerate(st['flights'], 1):
+                going, rise, W = f['treads'] * f['tread_mm'], (f['treads'] + 1) * R, f['width_mm']
+                L = math.hypot(going, rise)
+                nm, nd = math.floor(W / sm) + 1, math.floor(L / sd) + 1
+                lm = L + 2 * a['ld_factor'] * dm
+                km, kd = nm * lm / 1000 * unit_wt(dm), nd * W / 1000 * unit_wt(dd)
+                c = (L * W * t + f['treads'] * f['tread_mm'] * R / 2 * W) / 1e9
+                rows.append(dict(part=f'Flight {i}', kg=km + kd, concrete_m3=c, steps=[
+                    Step('Slope length', '√(going² + rise²), going = treads × tread, rise = (treads + 1) × riser',
+                         f"√({going:,.0f}² + {rise:,.0f}²)", L, 'mm').json(),
+                    Step('Main bars', f'(⌊width / {sm}⌋ + 1) × (slope + 2 × Ld) × d²/162',
+                         f"{nm} × ({L:,.0f} + 2 × {a['ld_factor']:g} × {dm}) mm, {dm}φ", km, 'kg').json(),
+                    Step('Distribution bars', f'(⌊slope / {sd}⌋ + 1) × width × d²/162', f"{nd} × {W:,.0f} mm, {dd}φ", kd, 'kg').json(),
+                    Step('Concrete', 'slope × width × waist + treads × (tread × riser / 2) × width',
+                         f"{L:,.0f} × {W:,.0f} × {t} + {f['treads']} × ({f['tread_mm']:g} × {R:.0f} / 2) × {W:,.0f}", c, 'm³').json()]))
+                for d, k in ((dm, km), (dd, kd)):
+                    kg_by[d] = kg_by.get(d, 0) + k * n
+            ex = a['slab_bar_extra_mm']
+            for i, ld in enumerate(st.get('landings', []), 1):
+                l1, l2 = ld['l_mm'], ld['w_mm']
+                nm, nd = math.floor(l2 / sm) + 1, math.floor(l1 / sd) + 1
+                km, kd = nm * (l1 + ex) / 1000 * unit_wt(dm), nd * (l2 + ex) / 1000 * unit_wt(dd)
+                c = l1 * l2 * t / 1e9
+                rows.append(dict(part=f'Landing {i}', kg=km + kd, concrete_m3=c, steps=[
+                    Step('Bars', f'(⌊side / {sm}⌋ + 1) × (side + extra) {dm}φ + (⌊side / {sd}⌋ + 1) × (side + extra) {dd}φ',
+                         f"{nm} × {l1 + ex:,.0f} + {nd} × {l2 + ex:,.0f} mm", km + kd, 'kg').json(),
+                    Step('Concrete', 'side × side × waist', f"{l1:,.0f} × {l2:,.0f} × {t}", c, 'm³').json()]))
+                for d, k in ((dm, km), (dd, kd)):
+                    kg_by[d] = kg_by.get(d, 0) + k * n
+            kg = sum(x['kg'] for x in rows) * n
+            cm = sum(x['concrete_m3'] for x in rows) * n
+            conc += cm
+            out.append(dict(name=st['name'], count=n, riser_mm=R, parts=rows, kg=kg, concrete_m3=cm))
+        return dict(items=out, kg=sum(x['kg'] for x in out), concrete_m3=conc, steps=steps,
+                    kg_by_dia={d: round(v, 3) for d, v in sorted(kg_by.items())})
 
     def project(self, s: dict, scope: dict) -> dict:
         """Measured floors × typical floors × identical buildings (plan M6). Floors with no drawings are listed as not

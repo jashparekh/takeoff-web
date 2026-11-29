@@ -343,8 +343,20 @@ beam B42A of kind C counts as B42's overhang (`schedule_cants`), so the plan kee
 Staircase sheet ND/41-05 (`SCHEDULE_VERSION` 4): classified as a staircase from its OCR'd title block; the schedule
 stage reads beam tables on staircase sheets too: B61 230×780 (as in the workbook), MLB1 230×300, MLB2 230×450, each
 2-12 top and bottom, 8 @ 150. Beam marks may carry up to two letters before the B (MLB1, HB29, CB1): before, MLB1 read
-as "B1", a floor beam. Not yet: the flights and landings (sections give 12T @ 175 main, 8T @ 150 distribution, waist
-125, but no lengths or rises are written; the workbook leaves stairs out, so there is nothing to check them against).
+as "B1", a floor beam.
+Staircase flights (`app/pipeline/stair.py`, engine `stairs()`, member kind `stair`, migration 0017): the sections are
+schematic (only flight 1 drawn with steps), so flights come from the plans — groups of ≥ 3 evenly spaced tread lines
+of equal length (length = flight width, spacing = tread, lines − 1 = treads; a group extends one spacing where a longer
+line covers it); the plan with the most flights is used. Waist = the commonest 1xx number in the lettering read three
+ways (upright and turned: "125" is written vertically), bar spacings excluded; main/distribution = the two commonest
+callouts (heavier = main). ND/41-05 at 1:116 (columns 5.65 × 12.25 pt = 40.8 mm/pt; printed 1:100): flights 4, 3, 3, 4
+treads of 250 (a 1,000 × 750 well), widths 1,142–1,224 (drawn 1,200), waist 125, 12T @ 175 / 8T @ 150; landings one
+per flight, width square. Engine: riser = `floor_h_m` (value, default 3.0; X-STAIR-HEIGHT until confirmed) / Σ(treads
++ 1); per flight slope √(going² + rise²); main (⌊W/s⌋ + 1) × (slope + 2·Ld); distribution (⌊slope/s⌋ + 1) × W;
+concrete slope × W × waist + treads × tread × riser / 2 × W; landings both ways × (side + `slab_bar_extra_mm`), side² ×
+waist. Stored by the schedule stage on staircase sheets with a scale; counted once checked (X-STAIR-WAIT until then),
+for the floor on the sheet or, with none, every measured floor (the typical stair). The workbook leaves stairs out, so
+these are checked against hand-worked numbers (`test_engine_staircase_by_hand`), not an estimate.
 
 ## Status and next steps
 1. Deploy on DigitalOcean App Platform from `.do/app.yaml` (region blr, Dockerfile, managed Postgres `takeoff-db`,

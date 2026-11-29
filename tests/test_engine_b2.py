@@ -8,6 +8,7 @@ import pytest
 
 from app.engine import Calc
 from test_uploads import proj, queued, storage  # noqa: F401 (fixtures)
+from test_scale_ocr import floors  # noqa: F401 (fixture)
 
 INPUTS = json.loads((Path(__file__).parents[1] / 'app' / 'data' / 'basaveshwar' / 'inputs.json').read_text())
 
@@ -218,7 +219,7 @@ STAIR = Path(__file__).parents[1] / 'app/data/basaveshwar/source/ND 41-05-RA-0_S
 
 
 @pytest.mark.skipif(not __import__('shutil').which('tesseract'), reason='tesseract not installed')
-def test_staircase_sheet_beams(client, session, proj, storage, queued):  # noqa: F811
+def test_staircase_sheet_beams(client, session, proj, floors, storage, queued):  # noqa: F811
     """ND/41-05: classified as a staircase from its outlined title block; its beam table gives the floor beam B61 (as in
     the workbook) and the mid-landing beams MLB1/MLB2 (not "B1"/"B2", which are floor beams)."""
     from sqlalchemy import select
@@ -231,6 +232,8 @@ def test_staircase_sheet_beams(client, session, proj, storage, queued):  # noqa:
     post(client, ('nd41-05.pdf', STAIR.read_bytes()))
     sheet = list(run_all(session, storage, queued).values())[0]
     assert (sheet.sheet_type, sheet.drg_no) == ('staircase', 'ND/41-05')
+    # 1:116, from the 230×500 columns on the sheet (5.65 × 12.25 pt), as a person sets it on Add drawings.
+    assert client.patch(f'/api/projects/site-b/sheets/{sheet.id}', json=dict(scale_ratio=116)).status_code == 200
     stages.schedule(session, storage, sheet.id)
     s = session.get(Sheet, sheet.id)
     specs = {b.name: b for b in session.scalars(select(BeamSpec).where(BeamSpec.sheet_id == s.id))}
@@ -240,3 +243,45 @@ def test_staircase_sheet_beams(client, session, proj, storage, queued):  # noqa:
            [('B61', 230, 780), ('MLB1', 230, 300), ('MLB2', 230, 450)]
     b61 = next(b for b in INPUTS['beams'] if b['name'] == 'B61')
     assert sorted((x.role, x.nos, x.dia) for x in specs['B61'].bars) == sorted((x['role'], x['nos'], x['dia']) for x in b61['bars'])
+    # The staircase: four flights round the well (4, 3, 3, 4 treads of 250), waist 125, 12 @ 175 main, 8 @ 150.
+    from app.db.models import Issue, Member
+    from app.services.inputs_builder import stairs
+    st = session.scalar(select(Member).where(Member.sheet_id == s.id, Member.kind == 'stair'))
+    assert [f['treads'] for f in st.data['flights']] == [4, 3, 3, 4]
+    assert all(245 <= f['tread_mm'] <= 255 for f in st.data['flights'])            # 250 drawn; 251 at 1:116 (1:115.6)
+    assert all(1100 <= f['width_mm'] <= 1260 for f in st.data['flights'])          # 1,200 drawn; read 1,142–1,224
+    assert (st.data['waist_mm'], st.data['main'], st.data['dist']) == (125, [12, 175], [8, 150])
+    assert 'staircase: 4 flights' in s.layout_note
+    assert session.scalar(select(Issue).where(Issue.project_id == proj.id, Issue.code == 'X-STAIR-WAIT'))
+    floor = floors['Second floor']
+    assert stairs(session, floor) == []                                             # not checked yet: not counted
+    assert client.patch(f'/api/projects/site-b/members/{st.id}', json=dict(action='accept')).status_code == 200
+    session.expire_all()
+    got = stairs(session, floor)                                                    # no floor on the sheet: every floor
+    assert len(got) == 1 and got[0]['name'] == 'ST1' and len(got[0]['landings']) == 4
+
+
+STAIR_DATA = dict(name='ST1', flights=[dict(treads=4, tread_mm=250, width_mm=1200), dict(treads=3, tread_mm=250, width_mm=1200),
+                                       dict(treads=3, tread_mm=250, width_mm=1200), dict(treads=4, tread_mm=250, width_mm=1200)],
+                  landings=[dict(l_mm=1200, w_mm=1200)] * 4, waist_mm=125, main=[12, 175], dist=[8, 150])
+
+
+def test_engine_staircase_by_hand():
+    """Riser = 3,000 / 18 = 166.7 mm. Flight 1 (4 treads): slope √(1,000² + 833.3²) = 1,301.7 mm; main 7 × (1,301.7 +
+    2 × 50 × 12) mm of 12φ = 15.57 kg; distribution 9 × 1,200 mm of 8φ = 4.27 kg. Landing: 7 × (1,200 + 342) of 12φ +
+    9 × (1,200 + 342) of 8φ. The pinned beams and slab are unchanged; stairs add to the totals."""
+    from app.engine import unit_wt
+    base = Calc(INPUTS).run()
+    r = Calc({**INPUTS, 'stairs': [STAIR_DATA]}).run()
+    st = r['stairs']['items'][0]
+    assert st['riser_mm'] == pytest.approx(3000 / 18)
+    f1 = st['parts'][0]
+    assert f1['steps'][0]['value'] == pytest.approx(1301.7, abs=0.1)
+    assert f1['kg'] == pytest.approx(7 * 2.5017 * unit_wt(12) + 9 * 1.2 * unit_wt(8), abs=0.01)     # 19.83 kg
+    l1 = next(p for p in st['parts'] if p['part'] == 'Landing 1')
+    assert l1['kg'] == pytest.approx(7 * 1.542 * unit_wt(12) + 9 * 1.542 * unit_wt(8), abs=0.01)
+    s, b = r['summary'], base['summary']
+    assert s['beam_steel_kg'] == pytest.approx(b['beam_steel_kg']) and s['slab_steel_kg'] == pytest.approx(b['slab_steel_kg'])
+    assert s['steel_kg'] == pytest.approx(b['steel_kg'] + s['stair_steel_kg'])
+    assert s['concrete_m3'] == pytest.approx(b['concrete_m3'] + s['stair_concrete_m3'] * 1.02)
+    assert 'stairs' not in base and 'stair_steel_kg' not in b

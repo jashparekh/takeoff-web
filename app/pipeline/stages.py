@@ -34,6 +34,7 @@ from . import vision as vis
 from . import schedule as sch
 from . import schedule_table as tab
 from . import slab_marks as smk
+from . import stair as stp
 from . import slab as slb
 from . import ocr, pdf
 
@@ -453,10 +454,12 @@ def schedule(db: Session, storage: Storage, sheet_id, *, final: bool = True) -> 
         with job(db, 'schedule', s.id, f'{s.page_hash}:v{SCHEDULE_VERSION}', s.project_id, final=final, sheet_id=s.id):
             tables = []
             with fetch(storage, s.upload.storage_key) as f:
-                slab_panels, lost = [], []
+                slab_panels, lost, stair = [], [], None
                 if s.sheet_type == 'staircase':          # its beams (floor beam, mid-landing beams) in a table
                     tables = tab.read_tables(f.name, s.page_no)
-                    r = SimpleNamespace(elevations=[]) if tables else None
+                    if s.pt_per_in:                      # and the flights, landings, waist and bars
+                        stair = stp.read_stair(f.name, s.page_no, s.pt_per_in)
+                    r = SimpleNamespace(elevations=[]) if tables or (stair and stair.flights) else None
                 elif s.sheet_type == 'beam_layout':
                     known = {m.name.split('-')[0] for m in db.scalars(select(Member).where(
                         Member.sheet_id == s.id, Member.kind == 'beam', Member.name.is_not(None)))}
@@ -500,6 +503,8 @@ def schedule(db: Session, storage: Storage, sheet_id, *, final: bool = True) -> 
                 n += 1
             if slab_panels:
                 store_marked_panels(db, s, slab_panels, lost)
+            if stair and stair.flights:
+                store_stair(db, s, stair)
             n_rows, zone = 0, None
             for t in tables:
                 for row in t.rows:
@@ -534,6 +539,10 @@ def schedule(db: Session, storage: Storage, sheet_id, *, final: bool = True) -> 
             s.schedule_version = SCHEDULE_VERSION
             what = (f'{n} beams from {n_rows} rows of the beam schedule table' if tables else
                     f'{n} beam elevations' if r.elevations else 'no beam schedule')
+            if stair and stair.flights:
+                what += (f'; staircase: {len(stair.flights)} flights ('
+                         + ', '.join(f"{f.treads} × {f.tread_mm:.0f}" for f in stair.flights) + ' mm treads), waist '
+                         + (f'{stair.waist_mm} mm' if stair.waist_mm else 'not read') + ')')
             if slab_panels:
                 what += (f'; {len(slab_panels)} slab panels from their marks and the slab schedule'
                          + (f' ({len(lost)} marks with no panel found: {", ".join(m.text for m in lost)})' if lost else ''))
@@ -542,6 +551,20 @@ def schedule(db: Session, storage: Storage, sheet_id, *, final: bool = True) -> 
             s.layout_note += revisions.carried_note(carried)
     except Skip:
         return
+
+
+def store_stair(db: Session, s: Sheet, r) -> None:
+    """The staircase read off its detail sheet as one `stair` member, through Review like any reading."""
+    db.query(Member).filter(Member.sheet_id == s.id, Member.kind == 'stair', Member.status == 'auto').delete()
+    if db.scalar(select(Member.id).where(Member.sheet_id == s.id, Member.kind == 'stair')):
+        return                                           # a person already decided on this sheet's staircase
+    xs = [v for f in r.flights for v in (f.box[0], f.box[2])]
+    ys = [v for f in r.flights for v in (f.box[1], f.box[3])]
+    complete = r.waist_mm and r.main and r.dist
+    db.add(Member(project_id=s.project_id, sheet_id=s.id, floor_id=s.floor_id, kind='stair', name='ST1',
+                  x1=min(xs), y1=min(ys), x2=max(xs), y2=max(ys), confidence=0.8 if complete else 0.4,
+                  note=' '.join(r.notes + ['Riser height comes from the floor height (Values we need).']) or None,
+                  data=r.json()))
 
 
 def store_marked_panels(db: Session, s: Sheet, panels: list, lost: list) -> None:

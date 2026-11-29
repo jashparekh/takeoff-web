@@ -106,8 +106,21 @@ def floor_inputs(project: Project, f: Floor) -> dict:
     slab = dict(s['slab'])
     if db is not None:
         slab |= slab_panels(db, f)
-    return dict(assumptions=assumptions_list(project), beams=beams, chajja=s.get('chajja'), slab=slab,
-                scope=scope(project, f))
+    out = dict(assumptions=assumptions_list(project), beams=beams, chajja=s.get('chajja'), slab=slab,
+               scope=scope(project, f))
+    if db is not None and (st := stairs(db, f)):
+        out['stairs'] = st
+    return out
+
+
+def stairs(db: Session, floor: Floor) -> list[dict]:
+    """Staircases read off a stair detail sheet and checked in Review: the floor's own, and those on a sheet that
+    names no floor (the typical stair, built at every floor). Not counted until checked."""
+    ms = db.scalars(select(Member).where(Member.project_id == floor.building.project_id, Member.kind == 'stair',
+                                         Member.sheet_id.in_(live()), Member.status.in_(CHECKED),
+                                         (Member.floor_id == floor.id) | Member.floor_id.is_(None))).all()
+    return [dict(name=m.name, **m.data) for m in sorted(ms, key=lambda m: natural(m.name))
+            if (m.data or {}).get('flights') and m.data.get('main') and m.data.get('dist') and m.data.get('waist_mm')]
 
 
 def scope(project: Project, measured: Floor) -> dict:
