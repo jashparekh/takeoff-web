@@ -184,7 +184,37 @@ def beam_edges(vec: Vectors, pt_per_in: float) -> BeamEdges | None:
         total = sum(s.b - s.a for s in ss)
         if best is None or total > best[0]:
             best = (total, BeamEdges(w, H, V, ss))
-    return best[1] if best else None
+    if best and best[0] > 0:
+        return best[1]
+    return hairline_edges(vec, pt_per_in) or (best[1] if best else None)
+
+
+HAIRLINE_PT = 0.01          # "width 0": the thinnest line the device can draw
+OVERHANG_PAD_IN = 40        # how far past the outermost columns beam edges are looked for (cantilevers ~750 mm)
+MIN_EDGE_IN = 12            # shorter hairlines are lettering, hatching and ticks
+
+
+def hairline_edges(vec: Vectors, pt_per_in: float) -> BeamEdges | None:
+    """Every line drawn at width 0 (Building 2, Structnik): no stroke weight sets beam edges apart from the lettering
+    (drawn as outlines), the hatching and the schedule tables. Take the hairlines over a foot long inside the area the
+    columns span, plus room for overhangs; the tables and notes sit elsewhere on the sheet."""
+    hw = [w for w in vec.widths() if w <= HAIRLINE_PT]
+    if not hw:
+        return None
+    w = hw[0]
+    cols = columns(vec, pt_per_in, w)
+    if len(cols) < 4:
+        return None
+    pad = OVERHANG_PAD_IN * pt_per_in
+    x0, x1 = min(c.x0 for c in cols) - pad, max(c.x1 for c in cols) + pad
+    y0, y1 = min(c.y0 for c in cols) - pad, max(c.y1 for c in cols) + pad
+    longer = MIN_EDGE_IN * pt_per_in
+    H, V = vec.axis_lines(w)
+    H = [h for h in H if x0 <= (h[1] + h[2]) / 2 <= x1 and y0 <= h[0] <= y1 and h[2] - h[1] > longer]
+    V = [v for v in V if x0 <= v[0] <= x1 and y0 <= (v[1] + v[2]) / 2 <= y1 and v[2] - v[1] > longer]
+    lo, hi = BEAM_IN[0] * pt_per_in, BEAM_IN[1] * pt_per_in
+    ss = strips(H, False, lo, hi, 16 * pt_per_in) + strips(V, True, lo, hi, 16 * pt_per_in)
+    return BeamEdges(w, H, V, ss) if ss else None
 
 
 # ---------- columns ----------

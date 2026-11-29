@@ -302,6 +302,15 @@ concrete 41.74 m³, cement 317.24 bags (M30, 380 kg/m³). Import: five floors, f
 the 2nd & 4th floor sheet, column chart, footings, and floor levels are not received. Drawing issues on record (I1–I6):
 B26 missing from the schedule (B59 listed twice), sunk depth 225/250 vs 350, cover not stated, X panels taken as
 openings, slab top bars not detailed, Khalapur vs Panvel. Rates: Hubballi's, to confirm for Panvel.
+Reading ND/41-06 (upload, Nov 2026): every line is width 0 and black, so stroke weight can't find beam edges;
+`geometry.hairline_edges` (used only when no width pairs into strips) takes hairlines over 12" inside the columns'
+area + 40" (`LAYOUT_VERSION` 8). Scale: the plan has one dimension; the workbook calibrated 38.4 mm/pt on the columns
+(230×500 = 5.99 × 13.03 pt), i.e. 1:109, set by hand (printed 1:100). Read: 57 beams + 21 cantilever parts, 56 named
+as in the workbook plus 12 of its 16 "A" cantilevers under the span's name (B42-cant = B42A), 30 columns, floor plate
+2,839 sq ft → the 3D model. Not yet: classify takes "A-101" (the architect's address, the only text in the PDF) as
+the drawing number and finds no type or floor (the title block is outlines: needs the OCR fallback); labels carry no
+sizes (in the tabular schedule, not read yet), so 3D depths are display depths; cantilevers are named B42A on this
+drawing; one label read "B6O".
 
 ## Status and next steps
 1. Deploy on DigitalOcean App Platform from `.do/app.yaml` (region blr, Dockerfile, managed Postgres `takeoff-db`,

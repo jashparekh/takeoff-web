@@ -37,7 +37,7 @@ CLASSIFY_VERSION = 2             # bump when the title-block reader changes, so 
 CALIBRATE_VERSION = 1
 SCHEDULE_VERSION = 1
 SLAB_VERSION = 2                 # 2: top-slab sheets (bars over beams)
-LAYOUT_VERSION = 7               # 2: cantilevers and slab outline; 3: clear spans; 4: drawn dimensions; 5: spans through crossings; 6: settled label names; 7: schedule settles cantilevers
+LAYOUT_VERSION = 8               # 2: cantilevers and slab outline; 3: clear spans; 4: drawn dimensions; 5: spans through crossings; 6: settled label names; 7: schedule settles cantilevers; 8: hairline drawings (all lines width 0)
 
 log = logging.getLogger('takeoff.pipeline')
 now = lambda: datetime.now(timezone.utc)                    # noqa: E731

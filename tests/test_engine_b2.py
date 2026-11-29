@@ -70,3 +70,20 @@ def test_import_as_a_project(session):
     assert {n['floor'] for n in pr['not_counted']} == {'Ground floor', 'Second floor', 'Fourth floor'}
     codes = set(session.scalars(select(Issue.code).where(Issue.project_id == p.id)))
     assert {'I1', 'I2', 'I3', 'I4', 'I5', 'I6'} <= codes
+
+
+@pytest.mark.skipif(not __import__('shutil').which('tesseract'), reason='tesseract not installed')
+def test_layout_reads_the_hairline_plan():
+    """ND/41-06 draws every line at width 0, so no stroke weight marks beam edges: the hairlines over a foot long inside
+    the column area are taken instead (`geometry.hairline_edges`). Scale 1:109, from the columns as in the workbook."""
+    from app.pipeline import geometry as g
+    from app.pipeline.layout import read_layout
+    pdf = Path(__file__).parents[1] / 'app/data/basaveshwar/source/ND 41-06-R0_1st & 3rd Floor Plan and details.pdf'
+    k = 72 / 109                                                                # 1:109, as the person set it
+    assert set(g.read_vectors(str(pdf), 1).widths()) <= {0.0, 0.07}            # nothing heavier to tell edges by
+    lay = read_layout(str(pdf), 1, k)
+    names = {b.name for b in lay.beams if b.name}
+    truth = {b['name'] for b in INPUTS['beams']}
+    as_cant = {n.split('-')[0] + 'A' for n in names if '-cant' in n} & truth   # B42A read as B42's cantilever part
+    assert lay.edge_width == 0.0 and len(lay.columns) >= 28                    # 30 when written (C1–C29, SP)
+    assert len(names & truth) >= 52 and len(as_cant) >= 10                     # 56 and 12 of the workbook's 77
