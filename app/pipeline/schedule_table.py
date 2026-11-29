@@ -353,6 +353,16 @@ SLAB_HEADS = (('mark', r'SLAB'), ('type', r'TYPE'), ('thk', r'THICK'), ('short',
 SPACING = re.compile(r'(\d{1,2})\s*[TY]?\s*[@©®]\s*(\d{2,3})')
 
 
+def slab_mark(text: str) -> str | None:
+    """'S1', 'SC1' as OCR reads them: '$2' (Tesseract 5.5), '52', 'Si', 'SCi' are S2, S2, S1, SC1."""
+    t = re.sub(r'\s', '', text.upper()).replace('$', 'S')
+    t = 'S' + t[1:] if t[:1] == '5' else t
+    m = re.match(r'S(C?)([0-9IL|]{1,2})$', t)
+    if not m:
+        return None
+    return 'S' + m.group(1) + m.group(2).translate(str.maketrans('IL|', '111'))
+
+
 def spacing(text: str) -> tuple | None:
     """'8 T @ 150 c/c' → (8, 150)."""
     m = SPACING.search(text.replace('O', '0').replace(' ', ''))
@@ -384,8 +394,7 @@ def read_slab_schedule(path: str, page_no: int) -> list[SlabMark]:
                 continue
             cells = {key: _cell_texts(img, k, (xs[i], top, xs[i + 1], bot), block=key == 'remarks')
                      for i, key in enumerate(cols)}
-            mark = next((m.group(0).replace('5', 'S', 1) if m.group(0)[0] == '5' else m.group(0)
-                         for t in cells.get('mark', [])[:1] if (m := re.search(r'[S5]C?\d', t.upper()))), None)
+            mark = vote([slab_mark(t) for t in cells.get('mark', [])])
             if not mark:
                 continue
             ty = (cells.get('type') or [''])[0].upper()

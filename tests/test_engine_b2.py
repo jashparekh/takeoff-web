@@ -205,3 +205,10 @@ def test_slab_schedule_table():
 def test_slab_spacing_cells(text, want):
     from app.pipeline.schedule_table import spacing
     assert spacing(text) == want
+
+
+@pytest.mark.parametrize('text, want', [('S1', 'S1'), ('$2', 'S2'), ('52', 'S2'), ('Si', 'S1'), ('SCi', 'SC1'), ('SC1', 'SC1'),
+                                        ('B1', None), ('|', None)])
+def test_slab_marks_as_ocr_reads_them(text, want):
+    from app.pipeline.schedule_table import slab_mark
+    assert slab_mark(text) == want

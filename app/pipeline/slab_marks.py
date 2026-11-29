@@ -17,7 +17,7 @@ import re
 from dataclasses import dataclass, field
 
 from . import geometry as g
-from .schedule_table import SlabMark, _near_axis
+from .schedule_table import SlabMark, _near_axis, slab_mark
 
 PAD_IN = 40                       # marks are looked for within the columns' area + this (chajjas, balconies)
 CHAJJA_MM = ((150, 1200), (400, 6000))    # depth, length of a chajja outline
@@ -65,9 +65,8 @@ def read_marks(path: str, page_no: int, area: tuple) -> list[Mark]:
             img = img.filter(ImageFilter.MinFilter(thick))
         k = dpi / 72
         for w in ocr.words(img, (int(x0 * k), int(y0 * k), int(x1 * k), int(y1 * k))):
-            t = w.text.upper()
-            t = 'S' + t[1:] if t[:1] == '5' else t
-            if not re.fullmatch(r'SC?\d', t):
+            t = slab_mark(w.text)
+            if not t:
                 continue
             x, y = (w.left + w.width / 2) / k, (w.top + w.height / 2) / k
             m = next((m for m in marks if math.dist((m.x, m.y), (x, y)) < 8), None)
