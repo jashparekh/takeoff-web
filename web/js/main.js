@@ -220,12 +220,7 @@ function setup() {
   main.innerHTML = header(esc(m.name), esc([m.client, m.city, m.status].filter(Boolean).join(' · ')),
     `${p.model ? `<a class="btn" href="${P}model">3D model</a><a class="btn" href="${P}review">Review</a>` : ''}<a class="btn pri" href="${P}upload">Add drawings</a>`) + `
   <div class="grid g-main">
-    <section class="panel"><div class="hd"><h2>Buildings and floors</h2></div><div class="tw"><table>
-      <thead><tr><th>Building</th><th>Floor</th><th class="r">Level</th><th class="r">Typical × n</th><th>Drawings</th></tr></thead><tbody>
-      ${p.buildings.map(b => b.floors.map((f, i) => `<tr>${i === 0 ? `<td rowspan="${b.floors.length}"><b>${esc(b.name)}</b>${b.copies > 1 ? `<div class="small muted">× ${b.copies} on site</div>` : ''}</td>` : ''}
-        <td>${esc(f.name)}</td><td class="r mono nowrap">${f.level_m == null ? '<span class="muted">not given</span>' : `${fx(f.level_m, 2)} m`}</td><td class="r mono">${f.typical_count}</td>
-        <td>${f.measured ? 'Read' : '<span class="muted">Not yet</span>'}</td></tr>`).join('')).join('')}
-      </tbody></table></div></section>
+    ${floorsPanel()}
     ${S.project.ready || S.project.blockers?.length ? runPanel() : ''}
     <section class="panel pad stack"><h2>Next</h2><ol class="flow small">
       <li>Add the structural drawings for each floor: beam layout, beam schedules, slab layouts.</li>
@@ -233,6 +228,76 @@ function setup() {
       <li>Quantities, bar schedules and costs appear here with the working for every number.</li>
     </ol><div><a class="btn pri" href="${P}upload">Add drawings</a></div></section>
   </div>`;
+  wireFloors();
+}
+
+/* Buildings and floors: levels, floor heights, typical × n and copies on site, editable by editors. A floor with
+   "typical × 4" stands for four identical floors; a building "× 3 on site" for three identical buildings. */
+function floorsPanel() {
+  const p = S.project, edit = p.role !== 'viewer';
+  const all = p.buildings.flatMap(b => b.floors.map(f => ({ ...f, building: b.name })));
+  const measured = all.filter(f => f.measured), many = p.buildings.length > 1;
+  const fname = f => esc(f.name) + (many ? ` (${esc(f.building)})` : '');
+  const drawings = f => f.measured ? 'Read' : f.same_as ? `Same as ${fname(all.find(x => x.id === f.same_as) || { name: '?', building: '' })}`
+    : '<span class="muted">Not yet</span>';
+  const sameAs = f => f.measured || !measured.length ? '' : `<select class="f fl-ed" hidden data-f="${f.id}" data-k="same_as">
+      <option value="">No drawings yet</option>${measured.map(m => `<option value="${m.id}"${f.same_as === m.id ? ' selected' : ''}>Same as ${fname(m)}</option>`).join('')}</select>`;
+  const rows = p.buildings.map(b => b.floors.map((f, i) => `<tr>${i === 0 ? `<td rowspan="${b.floors.length}"><b>${esc(b.name)}</b>
+      <div class="small muted fl-ro">${b.copies > 1 ? `× ${b.copies} on site` : ''}</div>
+      <label class="small fl-ed" hidden>On site × <input class="f num" style="width:56px" type="number" min="1" max="50" data-b="${b.id}" value="${b.copies}"></label></td>` : ''}
+    <td>${esc(f.name)}</td>
+    <td class="r mono nowrap"><span class="fl-ro">${f.level_m == null ? '<span class="muted">not given</span>' : `${fx(f.level_m, 2)} m`}</span>
+      <input class="f num fl-ed" hidden style="width:80px" type="number" step="0.01" min="-20" max="500" data-f="${f.id}" data-k="level_m" value="${f.level_m ?? ''}" placeholder="m"></td>
+    <td class="r mono nowrap">${f.height_m == null ? '<span class="muted">—</span>' : `${fx(f.height_m, 2)} m`}</td>
+    <td class="r mono"><span class="fl-ro">${f.typical_count}</span>
+      <input class="f num fl-ed" hidden style="width:56px" type="number" min="1" max="100" data-f="${f.id}" data-k="typical_count" value="${f.typical_count}"></td>
+    <td>${f.measured ? drawings(f) : `<span class="fl-ro">${drawings(f)}</span>${sameAs(f)}`}</td></tr>`).join('')).join('');
+  return `<section class="panel" id="floors"><div class="hd"><h2>Buildings and floors</h2>${edit ? `<span class="row">
+      <button class="btn fl-ro" id="fl-edit">Edit</button><button class="btn fl-ed" hidden id="fl-cancel">Cancel</button><button class="btn pri fl-ed" hidden id="fl-save">Save</button></span>` : ''}</div>
+    <div class="tw"><table><thead><tr><th>Building</th><th>Floor</th><th class="r">Level</th><th class="r">Height</th><th class="r">Typical × n</th><th>Drawings</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="small muted pad" style="margin:0">Level: top of slab. Height: from the floor below. Typical × n: how many identical floors this row stands for. A floor without drawings can be "same as" a measured floor; quantities are counted for the measured floor, every floor the same as it, and the building's copies on site.</p></section>`;
+}
+function wireFloors() {
+  const box = $('#floors'); if (!box || !$('#fl-edit')) return;
+  const mode = on => box.querySelectorAll('.fl-ro, .fl-ed').forEach(e => e.hidden = e.classList.contains('fl-ro') === on);
+  $('#fl-edit').onclick = () => mode(true);
+  $('#fl-cancel').onclick = () => route();
+  $('#fl-save').onclick = async () => {
+    const btn = $('#fl-save'); btn.disabled = true;
+    const base = `/api/projects/${encodeURIComponent(PID)}`;
+    try {
+      for (const b of S.project.buildings) {
+        const el = box.querySelector(`[data-b="${b.id}"]`), v = el ? +el.value : 0;
+        if (v && v !== b.copies) await api(`${base}/buildings/${b.id}`, { copies: v }, 'PATCH');
+        for (const f of b.floors) {
+          const body = {};
+          const lv = box.querySelector(`[data-f="${f.id}"][data-k="level_m"]`).value;
+          const lvl = lv === '' ? null : +lv;
+          if (lvl !== f.level_m) body.level_m = lvl;
+          const t = +box.querySelector(`[data-f="${f.id}"][data-k="typical_count"]`).value;
+          if (t && t !== f.typical_count) body.typical_count = t;
+          const sa = box.querySelector(`[data-f="${f.id}"][data-k="same_as"]`);
+          if (sa && (sa.value || null) !== f.same_as) body.same_as = sa.value || null;
+          if (Object.keys(body).length) await api(`${base}/floors/${f.id}`, body, 'PATCH');
+        }
+      }
+      toast('Floors saved');
+      const pid = PID; PID = null; S.project = null; await openProject(pid); route();
+    } catch (err) { btn.disabled = false; toast(err.message); }
+  };
+}
+
+/* The whole project: the measured floor × typical floors × copies on site; floors without drawings named, not
+   estimated. */
+function projectPanel() {
+  const pr = S.calc.summary.project;
+  if (!pr) return '';
+  const nc = pr.not_counted || [];
+  return `<section class="panel"><div class="hd"><h2>Whole project</h2><span class="muted small">${pr.floors} floor${pr.floors === 1 ? '' : 's'} counted</span></div>
+    <div class="pad stack">${steps(pr.steps)}
+    <p class="small" style="margin:0">Counted: ${pr.counted.map(c => `${esc(c.floor)}${S.project.buildings.length > 1 ? ` (${esc(c.building)})` : ''}${c.same_as ? `, same as ${esc(c.same_as)}` : ', from its drawings'} — ${c.typical_count} × ${c.copies}`).join('; ')}.</p>
+    ${nc.length ? `<p class="small warn-text" style="margin:0">Not counted, no drawings read yet: ${nc.map(n => esc(n.floor) + (S.project.buildings.length > 1 ? ` (${esc(n.building)})` : '') + (n.typical_count > 1 ? ` × ${n.typical_count}` : '')).join(', ')}. <a href="${P}upload">Add drawings</a> or, under Buildings and floors, mark a floor that repeats a measured one as "same as" it.</p>` : ''}
+    </div></section>`;
 }
 
 /* Calculate: a saved run, refused until every value is confirmed and Review is done, after a person's tick. */
@@ -240,7 +305,7 @@ function runPanel() {
   const p = S.project, r = S.run, edit = p.role !== 'viewer', left = p.blockers || [];
   const when = r ? new Date(r.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '';
   const status = r ? `<div>Results from the calculation of ${esc(when)}${r.by ? ` by ${esc(r.by)}` : ''}${r.note ? ` · ${esc(r.note)}` : ''}. <a href="${P}runs">All calculations and what changed</a></div>
-      ${r.current ? '' : '<div class="warn-text">Out of date: the drawings, Review or values have changed since. Calculate again to update.</div>'}`
+      ${r.current ? '' : '<div class="warn-text">Out of date: the drawings, Review, values or floors have changed since. Calculate again to update.</div>'}`
     : '<div>Not calculated yet.</div>';
   const todo = left.length ? `<div class="small"><b>Before calculating:</b><ul>${left.map(b => `<li>${esc(b)}${/Values we need/.test(b) ? ` · <a href="${P}values">Values we need</a>` : /Review/.test(b) ? ` · <a href="${P}review">Review</a>` : ''}</li>`).join('')}</ul></div>` : '';
   setTimeout(() => $('#runGo')?.addEventListener('click', runConfirm));
@@ -292,6 +357,7 @@ function kpis() {
     <div class="kpi"><span class="k">Cement</span><span class="v">${fx(s.cement_bags)}<small>bags</small></span>${d('cement_bags')}</div>
     <div class="kpi"><span class="k">Steel + RMC cost</span><span class="v">₹${fx((s.steel_cost + s.rmc_cost) / 1e5, 2)}<small>lakh</small></span>${d('total_per_sqft', 1, ' ₹/sq ft')}</div>
     <div class="kpi"><span class="k">Per sq ft of floor</span><span class="v">₹${fx(s.total_per_sqft)}<small>· ${fx(s.kg_per_sqft, 2)} kg</small></span><span class="d muted">${fx(s.floor_sqft)} sq ft</span></div>
+    ${s.project && s.project.floors !== 1 ? `<div class="kpi"><span class="k">Whole project · ${s.project.floors} floors</span><span class="v">${fx(s.project.steel_with_wastage_kg / 1000, 2)}<small>t steel</small></span><span class="d muted">₹${fx(s.project.cost / 1e5, 2)} lakh · other figures: one floor</span></div>` : ''}
   </div>`;
 }
 const header = (title, sub, right = '') => `<div class="ph"><div><h1>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="row">${right}</div></div>`;
@@ -325,6 +391,8 @@ function overview() {
           { label: 'Beams below slab', formula: 'Σ b × (D − slab t) × L', working: `${S.members.length} beams`, value: s.beam_concrete_m3, unit: 'm³' },
           { label: 'Slab', formula: 'net area × thickness', working: `${fx(S.calc.slab.area_m2, 1)} m² × ${fx(S.calc.assumptions.slab_t_in * 25.4)} mm`, value: s.slab_concrete_m3, unit: 'm³' },
           ...s.concrete_steps])}</div></section>
+      ${projectPanel()}
+      ${floorsPanel()}
     </div>
     <div class="stack">
       <section class="panel"><div class="hd"><h2>Needs an answer</h2><a class="small" href="${P}issues">All ${S.issues.filter(i => i.status === 'open').length} open</a></div>
@@ -339,6 +407,7 @@ function overview() {
       </div></section>
     </div>
   </div>`;
+  wireFloors();
 }
 
 /* ---------- drawings ---------- */
@@ -751,6 +820,8 @@ async function showDiff(a, b) {
   <section class="panel"><div class="hd"><h2>What changed</h2><span class="small muted">${pl(c.added, 'beam')} added · ${c.removed} removed · ${c.changed} changed${d.values.length ? ` · ${pl(d.values.length, 'value')} changed` : ''}${d.engine_changed ? ' · engine updated' : ''}</span></div>
     <div class="tw"><table><thead><tr><th></th><th class="r">From</th><th class="r">To</th><th class="r">Change</th></tr></thead><tbody>
     ${d.summary.map(s => `<tr><td>${esc(s.label)} <span class="muted small">${esc(s.unit)}</span></td><td class="num">${fx(s.a, n[s.unit] ?? 0)}</td><td class="num">${fx(s.b, n[s.unit] ?? 0)}</td><td class="num ${dcls(s.delta)}">${sgn(s.delta, n[s.unit] ?? 0)}</td></tr>`).join('')}
+    ${d.project && (d.project.floors.a !== 1 || d.project.floors.b !== 1) ? [['Floors counted', d.project.floors, ''], ['Steel, whole project', d.project.steel, 'kg'], ['Steel + ready-mix, whole project', d.project.cost, '₹']]
+      .map(([l, v, u]) => `<tr><td>${l} <span class="muted small">${u}</span></td><td class="num">${fx(v.a)}</td><td class="num">${fx(v.b)}</td><td class="num ${dcls(v.delta)}">${sgn(v.delta, 0)}</td></tr>`).join('') : ''}
     </tbody></table></div></section>
   ${d.by_dia.length ? `<section class="panel"><div class="hd"><h2>Steel by bar size</h2><span class="small muted">incl. wastage</span></div><div class="tw"><table><thead><tr><th>Bar</th><th class="r">kg from</th><th class="r">kg to</th><th class="r">kg change</th><th class="r">₹ from</th><th class="r">₹ to</th><th class="r">₹ change</th></tr></thead><tbody>
     ${d.by_dia.map(r => `<tr><td class="mono">${r.dia} mm</td>${cell(r.kg)}${cell(r.cost)}</tr>`).join('')}</tbody></table></div></section>` : ''}

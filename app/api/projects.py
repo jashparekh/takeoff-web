@@ -59,9 +59,19 @@ def issues_sorted(p: Project) -> list[dict]:
 
 
 def buildings(p: Project) -> list[dict]:
-    return [dict(id=str(b.id), name=b.name, copies=b.copies,
-                 floors=[dict(id=str(f.id), name=f.name, level_m=f.level_m, typical_count=f.typical_count,
-                              measured=f.measured) for f in b.floors]) for b in p.buildings]
+    """Buildings and floors with levels, floor heights (from the level below in the same building) and whether each
+    floor has drawings read."""
+    have = {f.id for f in measured_floors(p)}
+    out = []
+    for b in p.buildings:
+        fl, prev = [], None
+        for f in b.floors:
+            h = round(f.level_m - prev, 3) if f.level_m is not None and prev is not None and f.level_m > prev else None
+            fl.append(dict(id=str(f.id), name=f.name, level_m=f.level_m, height_m=h, typical_count=f.typical_count,
+                           measured=f.id in have, same_as=str(f.same_as_id) if f.same_as_id else None))
+            prev = f.level_m if f.level_m is not None else None
+        out.append(dict(id=str(b.id), name=b.name, copies=b.copies, floors=fl))
+    return out
 
 
 @router.get('/api/projects')
@@ -188,6 +198,66 @@ def change_issue(p: Editor, code: str, req: IssuePatch, user: CurrentUser, db: D
         i.status = req.status
     db.flush()
     return issue_dict(i)
+
+
+class FloorPatch(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=200)
+    level_m: float | None = Field(None, ge=-20, le=500)              # send null to clear
+    typical_count: int | None = Field(None, ge=1, le=100)
+    same_as: str | None = None                                       # a measured floor's id; null clears
+
+
+class BuildingPatch(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=200)
+    copies: int | None = Field(None, ge=1, le=50)
+
+
+def _patch(obj, req: BaseModel, kind: str, p: Project, user, db, nullable=(), skip=()) -> None:
+    for k in req.model_fields_set - set(skip):
+        v = getattr(req, k)
+        if v is None and k not in nullable:
+            continue
+        if isinstance(v, str):
+            v = v.strip()
+        old = getattr(obj, k)
+        if old != v:
+            db.add(Correction(project_id=p.id, field=f'{kind}:{k}', old_value=None if old is None else str(old),
+                              new_value=f'{obj.name}: {v}', user_id=user.id))
+            setattr(obj, k, v)
+
+
+@router.patch('/api/projects/{pid}/floors/{fid}')
+def change_floor(p: Editor, fid: str, req: FloorPatch, user: CurrentUser, db: Db):
+    """Name, level (top of slab, m; null clears it) or how many identical floors this one stands for ("typical × n")."""
+    f = next((f for b in p.buildings for f in b.floors if str(f.id) == fid), None)
+    if f is None:
+        raise HTTPException(404)
+    if 'same_as' in req.model_fields_set:
+        target = None
+        if req.same_as:
+            target = next((x for b in p.buildings for x in b.floors if str(x.id) == req.same_as), None)
+            if target is None or target.id == f.id or target.id not in {m.id for m in measured_floors(p)}:
+                raise HTTPException(422, 'Same as: choose a floor of this project whose drawings have been read.')
+            if f.id in {m.id for m in measured_floors(p)}:
+                raise HTTPException(422, 'This floor has its own drawings, so it is counted from them.')
+        if f.same_as_id != (target.id if target else None):
+            db.add(Correction(project_id=p.id, field='floor:same_as', old_value=str(f.same_as_id) if f.same_as_id else None,
+                              new_value=f'{f.name}: {target.name if target else None}', user_id=user.id))
+            f.same_as_id = target.id if target else None
+    _patch(f, req, 'floor', p, user, db, nullable=('level_m',), skip=('same_as',))
+    db.flush()
+    return buildings(p)
+
+
+@router.patch('/api/projects/{pid}/buildings/{bid}')
+def change_building(p: Editor, bid: str, req: BuildingPatch, user: CurrentUser, db: Db):
+    """Name or how many identical buildings are on site."""
+    b = next((b for b in p.buildings if str(b.id) == bid), None)
+    if b is None:
+        raise HTTPException(404)
+    _patch(b, req, 'building', p, user, db)
+    db.flush()
+    return buildings(p)
 
 
 @router.get('/drawings/{pid}/{name}')

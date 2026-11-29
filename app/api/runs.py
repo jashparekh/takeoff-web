@@ -50,9 +50,22 @@ def fingerprint(results: dict) -> tuple:
             tuple((b['name'], round(b['kg'], 2)) for b in results['beams']))
 
 
+def floors_counted(results: dict) -> tuple | None:
+    """Which floors a run counted, how many times, and which it named as not counted (None: a run from before M6)."""
+    pr = results['summary'].get('project')
+    if pr is None:
+        return None
+    return (pr['floors'], tuple((c['building'], c['floor'], c.get('typical_count', 1), c.get('copies', 1)) for c in pr['counted']),
+            tuple((n['building'], n['floor']) for n in pr['not_counted']))
+
+
 def is_current(p: Project, run: Run) -> bool:
     try:
-        return fingerprint(Calc(build_inputs(p)).run()) == fingerprint(run.results_json)
+        now = Calc(build_inputs(p)).run()
+        then = floors_counted(run.results_json)
+        # A run from before M6 counted one floor: still current while one floor is counted.
+        same_floors = floors_counted(now)[0] == 1 if then is None else then == floors_counted(now)
+        return fingerprint(now) == fingerprint(run.results_json) and same_floors
     except NotReady:
         return False
 
@@ -65,7 +78,8 @@ def run_meta(db, p: Project, run: Run | None, check: bool = True) -> dict | None
     return dict(id=str(run.id), created_at=run.created_at.isoformat(), by=by, note=run.note,
                 engine_version=run.engine_version, current=is_current(p, run) if check else None,
                 steel_t=s['steel_with_wastage_kg'] / 1000, concrete_m3=s['concrete_m3'],
-                per_sqft=s.get('total_per_sqft'))
+                per_sqft=s.get('total_per_sqft'), floors=(s.get('project') or {}).get('floors', 1),
+                project_steel_t=(s.get('project') or {}).get('steel_with_wastage_kg', s['steel_with_wastage_kg']) / 1000)
 
 
 def with_site_check(db, p: Project, results: dict) -> dict:

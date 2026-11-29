@@ -176,6 +176,19 @@ Product rules (non-negotiable):
   stirrups, bars) — drawing changes listed first; a beam with the same inputs names the values that moved it — slab
   by part and method, chajja, values changed, engine updated. `GET /api/projects/{pid}/runs/{a}/diff/{b}`. Frontend
   `#p/<slug>/runs[/<a>/<b>]` "Calculations": every saved run, pick From / To (defaults to the last two).
+- Typical floors and copies (M6 PR 1): floors have `typical_count` (this row stands for n identical floors) and
+  `same_as_id` (migration 0015: a floor with no drawings that repeats a measured one, e.g. the pilot's third floor =
+  second); buildings have `copies` (identical buildings on site). `inputs_builder.scope` adds `inputs.scope`:
+  `counted` (the measured floor and every floor the same as it, each with typical count and copies) and
+  `not_counted` (every other floor, named, never estimated). The engine's `summary.project` multiplies one floor by
+  Σ typical × copies, with working steps (floors counted, steel, concrete, cement, cost). Runs: a run is out of date
+  when the floors counted change, even at equal totals (`runs.floors_counted`); a run from before M6 counts as one
+  floor. `PATCH /api/projects/{pid}/floors/{id}` (name, level_m — null clears —, typical_count, same_as: a measured
+  floor of the project) and `…/buildings/{id}` (name, copies), editor, corrections `floor:<field>` /
+  `building:<field>`. The project payload's floors carry `height_m` (level less the floor below) and `same_as`.
+  Overview: "Whole project" panel, a whole-project figure in the top row, and the Buildings and floors panel (Edit).
+  Several different measured floors are still refused (next PR: a floor picker in the views); columns and footings
+  wait for the column chart and footing drawings.
 - `app/services/model_builder.py` — the 3D model from `members` (same shape as `model.json` plus `b_in`, `D_in`,
   `floors`, `level`, `floor_h`); `GET /api/projects/{pid}` serves it, falling back to the pilot's `model.json`. The 3D
   view opens without a calculation (element colours; sizes from labels; slab drawn 5″ for the picture only).
@@ -269,7 +282,8 @@ Some cantilever stubs sit on the wrong end. About 20 of the 2D layout hotspots w
    pre-deploy `alembic upgrade head`, deploy on push to main). Jash does this in the dashboard: `docs/deploy.md`.
 2. PDF upload pipeline (the `#upload` page describes it): store PDFs, render sheets to SVG, OCR beam labels and
    schedule callouts, cross-sheet checks → Issues, "values we need" gate, then calculate with explanations.
-3. Other floors and column schedule → replace ghost floors, bring columns into scope.
+3. Other floors and column schedule → replace ghost floors, bring columns into scope (typical floors and copies:
+   done, M6 PR 1).
 4. Fix cantilever placement and the unmatched beams in `tools/extract_model.py`.
 
 ## Hard constraints

@@ -93,8 +93,9 @@ def build_inputs(project: Project) -> dict:
     if not floors:
         raise NotReady('No measured floor yet: upload and review drawings first.')
     if len(floors) > 1:
-        # Several floors, typical × n and building copies arrive in M6.
-        raise NotReady('More than one measured floor is not supported yet.')
+        # Typical × n and building copies multiply one measured floor (M6 PR 1); several different measured floors
+        # need a floor picker in the views (next PR).
+        raise NotReady('More than one measured floor is not supported yet: mark repeats with "typical × n" instead.')
     f = floors[0]
     db = object_session(project)
     s = f.structure_json or {}
@@ -105,7 +106,24 @@ def build_inputs(project: Project) -> dict:
     slab = dict(s['slab'])
     if db is not None:
         slab |= slab_panels(db, f)
-    return dict(assumptions=assumptions_list(project), beams=beams, chajja=s.get('chajja'), slab=slab)
+    return dict(assumptions=assumptions_list(project), beams=beams, chajja=s.get('chajja'), slab=slab,
+                scope=scope(project, f))
+
+
+def scope(project: Project, measured: Floor) -> dict:
+    """Which floors the totals count: the measured floor and every floor marked the same as it, each × its typical
+    count × its building's copies. Every other floor is named as not counted (no drawings yet), never estimated."""
+    counted, not_counted = [], []
+    for x in project.buildings:
+        for fl in x.floors:
+            row = dict(building=x.name, floor=fl.name, typical_count=fl.typical_count, copies=x.copies)
+            if fl.id == measured.id:
+                counted.insert(0, row)
+            elif fl.same_as_id == measured.id:
+                counted.append(dict(row, same_as=measured.name))
+            else:
+                not_counted.append(row)
+    return dict(counted=counted, not_counted=not_counted)
 
 
 def slab_panels(db: Session, floor: Floor) -> dict:

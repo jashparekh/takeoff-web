@@ -98,10 +98,16 @@ def compare(run_a, run_b) -> dict:
                 method=dict(a=_slab_method(sl_a), b=_slab_method(sl_b)))
     ca, cb = (ra.get('chajja') or {}).get('kg'), (rb.get('chajja') or {}).get('kg')
 
+    pa, pb = sa.get('project') or {}, sb.get('project') or {}
+    project = dict(floors=_d(pa.get('floors', 1), pb.get('floors', 1)),
+                   steel=_d(pa.get('steel_with_wastage_kg', sa['steel_with_wastage_kg']),
+                            pb.get('steel_with_wastage_kg', sb['steel_with_wastage_kg'])),
+                   cost=_d(pa.get('cost', sa.get('steel_cost', 0) + sa.get('rmc_cost', 0)),
+                           pb.get('cost', sb.get('steel_cost', 0) + sb.get('rmc_cost', 0))))
     counts = {c: sum(1 for m in members if m['change'] == c) for c in ('added', 'removed', 'changed')}
     return dict(summary=summary, by_dia=by_dia, members=members, counts=counts, slab=slab,
                 chajja=_d(ca, cb) if ca is not None or cb is not None else None, values=values,
-                engine_changed=engine_changed,
+                engine_changed=engine_changed, project=project,
                 beams_kg_delta=sum(m['kg']['delta'] for m in members))
 
 
