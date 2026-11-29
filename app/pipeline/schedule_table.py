@@ -13,12 +13,14 @@ AT 2D & 200 c/c FOR REST" gives the dia, the spacing over 2D at each end and the
 is written on both sides of the support (L.H.S. and R.H.S.): the same bars, counted once.
 """
 from __future__ import annotations
+import os
 import re
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 from . import geometry as g
+from . import ocr  # noqa: F401 (sets one OpenMP thread per Tesseract)
 
 DPI = 400
 MM = 1 / 25.4
@@ -127,6 +129,8 @@ def _header_split(ys: list[float]) -> int:
 # the vote). Digits-only cells are also limited to the characters they can hold.
 VARIANTS = ((3, False), (5, True), (7, True))          # (stroke thickening px, restrict characters)
 DIGIT_COLS = ('b', 'D', 'b1', 'b2', 'top', 'lhs', 'rhs', 'end')
+# One Tesseract per CPU (each single-threaded: see ocr.py), never more than 8.
+WORKERS = max(1, min(8, len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaffinity') else (os.cpu_count() or 2)))
 DIGITS = ' -c tessedit_char_whitelist=0123456789T-'
 
 
@@ -304,7 +308,7 @@ def read_tables(path: str, page_no: int, known: set[str] | None = None) -> list[
             continue
         bands = [(top, bot) for top, bot in zip(ys[h:], ys[h + 1:]) if bot - top >= ROW_MIN_PT]
         jobs = {(j, key): (xs[i], top, xs[i + 1], bot) for j, (top, bot) in enumerate(bands) for i, key in enumerate(cols)}
-        with ThreadPoolExecutor(max_workers=8) as ex:       # Tesseract runs as a subprocess: safe in parallel
+        with ThreadPoolExecutor(max_workers=WORKERS) as ex:  # Tesseract runs as a subprocess: safe in parallel
             got = dict(zip(jobs, ex.map(lambda jk: _cell_texts(img, k, jobs[jk], block=jk[1] in ('names', 'stirrups'),
                                                                      digits=jk[1] in DIGIT_COLS), jobs)))
         rows = []
