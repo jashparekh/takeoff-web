@@ -361,7 +361,7 @@ def slab_mark(text: str) -> str | None:
     """'S1', 'SC1' as OCR reads them: '$2' (Tesseract 5.5), '52', 'Si', 'SCi' are S2, S2, S1, SC1."""
     t = re.sub(r'\s', '', text.upper()).replace('$', 'S')
     t = 'S' + t[1:] if t[:1] == '5' else t
-    m = re.match(r'S(C?)([0-9IL|]{1,2})$', t)
+    m = re.match(r'S(C?)([1-9IL|])$', t)            # one digit, 1–9: '(230x500)' must not give 'S00'
     if not m:
         return None
     return 'S' + m.group(1) + m.group(2).translate(str.maketrans('IL|', '111'))
