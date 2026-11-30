@@ -250,9 +250,11 @@ def calibrate(db: Session, storage: Storage, sheet_id, *, final: bool = True) ->
 def borrow(db: Session, s: Sheet) -> None:
     """Give an unmeasured sheet the scale of a measured sheet with the same printed scale and paper size, saying so.
     Preference: a scale a person confirmed, then one that matched its printed scale, then the beam layout."""
+    if s.sheet_type in cal.OWN_SCALE:
+        return
     donors = [d for d in db.scalars(select(Sheet).where(
         Sheet.project_id == s.project_id, Sheet.id != s.id, Sheet.pt_per_in.is_not(None),
-        Sheet.scale_status.in_(('confirmed', 'ok', 'differs')), Sheet.sheet_type.in_(cal.NEEDS_SCALE)))
+        Sheet.scale_status.in_(('confirmed', 'ok', 'differs')), Sheet.sheet_type.in_(cal.NEEDS_SCALE - cal.OWN_SCALE)))
         if d.scale_text == s.scale_text and abs(d.width_pt - s.width_pt) <= 1 and abs(d.height_pt - s.height_pt) <= 1]
     if not donors:
         return
@@ -451,7 +453,10 @@ def schedule(db: Session, storage: Storage, sheet_id, *, final: bool = True) -> 
     if s.sheet_type == 'beam_layout' and s.layout_version != LAYOUT_VERSION:
         return                                       # after the plan is read: its beam names repair misread ones
     try:
-        with job(db, 'schedule', s.id, f'{s.page_hash}:v{SCHEDULE_VERSION}', s.project_id, final=final, sheet_id=s.id):
+        # A staircase's flights are read at its scale: a scale set later is a new reading.
+        scale = f':{s.pt_per_in:.5f}' if s.sheet_type == 'staircase' and s.pt_per_in else ''
+        with job(db, 'schedule', s.id, f'{s.page_hash}:v{SCHEDULE_VERSION}{scale}', s.project_id, final=final,
+                 sheet_id=s.id):
             tables = []
             with fetch(storage, s.upload.storage_key) as f:
                 slab_panels, lost, stair = [], [], None

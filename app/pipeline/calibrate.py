@@ -18,7 +18,9 @@ import numpy as np
 from .ocr import Word
 
 # Sheet types read for lengths later (M2–M6). Schedules and notes are drawn without a true scale.
-NEEDS_SCALE = {'beam_layout', 'slab_bottom', 'slab_top', 'slab', 'column_layout', 'footing'}
+NEEDS_SCALE = {'beam_layout', 'slab_bottom', 'slab_top', 'slab', 'column_layout', 'footing', 'staircase'}
+# Detail sheets drawn at their own scale (ND/41-05 is 1:116 beside a 1:109 plan): they neither lend nor borrow one.
+OWN_SCALE = {'staircase'}
 TOLERANCE = 0.02
 MIN_AGREE = 2
 DIM = re.compile(r"^[{(\[|]?(\d{1,3})\s*['’`]?\s*[-–—]\s*(\d{1,2})(?:\s*(\d)/(\d))?\s*[\"”'’°]{0,2}[!|.,)]?$")
