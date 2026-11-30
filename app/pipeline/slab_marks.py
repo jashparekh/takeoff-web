@@ -53,7 +53,9 @@ def plan_area(vec: g.Vectors, ppi: float) -> tuple | None:
             max(c.x1 for c in cols) + pad, max(c.y1 for c in cols) + pad)
 
 
-def read_marks(path: str, page_no: int, area: tuple) -> list[Mark]:
+def read_marks(path: str, page_no: int, area: tuple, chajja: str | None = None) -> list[Mark]:
+    """Marks inside the plan. `chajja`: the slab schedule's only chajja mark, if it has one — a mark read as a bare
+    "SC" (its digit lost against a line, B20's on ND/41-06) is that one."""
     from PIL import ImageFilter
     from . import ocr
     from .layout import render_only
@@ -65,7 +67,7 @@ def read_marks(path: str, page_no: int, area: tuple) -> list[Mark]:
             img = img.filter(ImageFilter.MinFilter(thick))
         k = dpi / 72
         for w in ocr.words(img, (int(x0 * k), int(y0 * k), int(x1 * k), int(y1 * k))):
-            t = slab_mark(w.text)
+            t = slab_mark(w.text) or (chajja if re.sub(r'\W', '', w.text.upper()) == 'SC' else None)
             if not t:
                 continue
             x, y = (w.left + w.width / 2) / k, (w.top + w.height / 2) / k
@@ -96,6 +98,34 @@ def room_rect(x: float, y: float, strips) -> tuple | None:
     l, t = _face(x, y, strips, True, -1), _face(x, y, strips, False, -1)
     r, b = _face(x, y, strips, True, 1), _face(x, y, strips, False, 1)
     return None if None in (l, t, r, b) else (l, t, r, b)
+
+
+def open_rect(x: float, y: float, strips, H: list, V: list, ppi: float) -> tuple | None:
+    """A chajja between beams on three sides, its free edge a drawn line (B11's on ND/41-06: between B48 and B51,
+    off B11): the beam faces round the mark, and on the fourth side the nearest line spanning face to face, nearer
+    than any beam that way. Its depth and length must be a chajja's."""
+    mm = lambda pt: pt / ppi * 25.4                                 # noqa: E731
+    (dlo, dhi), (llo, lhi) = CHAJJA_MM
+    faces = {(v, sg): _face(x, y, strips, v, sg) for v in (True, False) for sg in (-1, 1)}
+    found = []
+    for vertical, lines, across, along in ((False, H, y, x), (True, V, x, y)):
+        lo, hi = faces[(not vertical, -1)], faces[(not vertical, 1)]    # the faces the free edge runs between
+        if lo is None or hi is None or not llo <= mm(hi - lo) <= lhi:
+            continue
+        for sg in (-1, 1):
+            beam = faces[(vertical, -sg)]                           # the beam the chajja hangs off
+            if beam is None:
+                continue
+            far = faces[(vertical, sg)]
+            edges = [c for c, a, b in lines if (c - across) * sg > 1 and a <= lo + 2 and b >= hi - 2
+                     and (far is None or abs(c - across) < abs(far - across) - 1)]
+            if not edges:
+                continue
+            edge = min(edges, key=lambda c: abs(c - across))
+            if dlo <= mm(abs(edge - beam)) <= dhi:
+                a, b = sorted((beam, edge))
+                found.append((lo, a, hi, b) if not vertical else (a, lo, b, hi))
+    return found[0] if len(found) == 1 else None
 
 
 def chajja_rects(H: list, V: list, ppi: float) -> list[tuple]:
@@ -153,7 +183,8 @@ def read_marked_panels(path: str, page_no: int, ppi: float, schedule: list[SlabM
     if area is None:
         return [], []
     by_mark = {s.mark: s for s in schedule}
-    marks = read_marks(path, page_no, area)
+    sc = [s.mark for s in schedule if s.cantilever or s.mark.startswith('SC')]
+    marks = read_marks(path, page_no, area, sc[0] if len(sc) == 1 else None)
     H, V = _near_axis(vec, slack=0.5, min_len=3)
     chajjas = chajja_rects(H, V, ppi)
     panels, lost, used = [], [], set()
@@ -163,7 +194,7 @@ def read_marked_panels(path: str, page_no: int, ppi: float, schedule: list[SlabM
         if cant:
             near = lambda r: math.dist((m.x, m.y), (min(max(m.x, r[0]), r[2]), min(max(m.y, r[1]), r[3])))  # noqa: E731
             cands = [r for r in chajjas if r not in used and near(r) < 30 * ppi]
-            rect = min(cands, key=near, default=None)
+            rect = min(cands, key=near, default=None) or open_rect(m.x, m.y, strips, H, V, ppi)
         else:
             rect = room_rect(m.x, m.y, strips)
         if rect is None:

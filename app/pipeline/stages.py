@@ -40,7 +40,7 @@ from . import ocr, pdf
 
 CLASSIFY_VERSION = 3             # bump when the title-block reader changes, so sheets are read again (3: outlined title blocks)
 CALIBRATE_VERSION = 1
-SCHEDULE_VERSION = 4              # 2: tabular schedules (Building 2), also on beam layout sheets; 3: slab marks + slab schedule; 4: staircase sheets, MLB names
+SCHEDULE_VERSION = 5              # 2: tabular schedules (Building 2), also on beam layout sheets; 3: slab marks + slab schedule; 4: staircase sheets, MLB names; 5: chajjas open on one side, bare SC marks
 SLAB_VERSION = 2                 # 2: top-slab sheets (bars over beams)
 LAYOUT_VERSION = 8               # 2: cantilevers and slab outline; 3: clear spans; 4: drawn dimensions; 5: spans through crossings; 6: settled label names; 7: schedule settles cantilevers; 8: hairline drawings (all lines width 0)
 
