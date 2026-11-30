@@ -336,9 +336,12 @@ small as the letters). A room's panel is the nearest beam face each way (beam st
 plain ray); a chajja is the three-sided outline open onto a beam, nearest its mark. Bars as the workbook takes them:
 main bars span the short way at the short spacing, distribution the long way, + `slab_bar_extra_mm`; a chajja's main
 bars + Ld + 100. Stored by the schedule stage as `panel` members on the layout sheet (`data.mark`, `cantilever`,
-`two_way`), through Review; the layout stage no longer deletes panels on its sheet. ND/41-06: 32 panels (12 S1, 3 S2,
-12 S3, 5 of 7 SC1 — B11's long chajja outline isn't three-sided, B24's mark isn't read; both noted); slab steel
-S1 650.3 / S2 109.7 / S3 159.8 kg vs the workbook's 648.9 / 109.3 / 159.8, SC1 23.8 vs 45.3. Cantilevers: a schedule
+`two_way`), through Review; the layout stage no longer deletes panels on its sheet. A chajja open on one side (beams on
+three sides, the free edge a drawn line: B11's between B48 and B51) is the beam faces round its mark plus the nearest
+line spanning face to face (`open_rect`); a mark read as a bare "SC" (its 1 lost against a line, B20's) is the
+schedule's only chajja mark (`SCHEDULE_VERSION` 5). ND/41-06: 34 panels (12 S1, 3 S2, 12 S3, 7 of 7 SC1 at the
+workbook's sizes: 3,401 × 750, 4 × 1,601 × 300, 2 × 1,200 × 450); slab steel S1 650.3 / S2 109.7 / S3 159.8 kg vs the
+workbook's 648.9 / 109.3 / 159.8, SC1 within 3% of 45.3. Cantilevers: a schedule
 beam B42A of kind C counts as B42's overhang (`schedule_cants`), so the plan keeps those overhangs (15 of 16).
 Staircase sheet ND/41-05 (`SCHEDULE_VERSION` 4): classified as a staircase from its OCR'd title block; the schedule
 stage reads beam tables on staircase sheets too: B61 230×780 (as in the workbook), MLB1 230×300, MLB2 230×450, each

@@ -185,11 +185,12 @@ def test_schedule_stage_reads_the_table_on_the_layout_sheet(client, session, pro
     from app.engine import unit_wt
     panels = session.scalars(select(Member).where(Member.sheet_id == s.id, Member.kind == 'panel')).all()
     marks = Counter(p.data['mark'] for p in panels)
-    assert marks['S1'] == 12 and marks['S2'] == 3 and marks['S3'] == 12 and marks['SC1'] >= 4      # SC1: 5 of 7
+    assert marks['S1'] == 12 and marks['S2'] == 3 and marks['S3'] == 12 and marks['SC1'] == 7
     assert 'slab panels from their marks and the slab schedule' in s.layout_note
     kg = lambda ps: sum(b['nos'] * (b['length_in'] * 25.4 + b.get('extra_mm', 342)) / 1000 * unit_wt(b['dia'])   # noqa: E731
                         for p in ps for b in p.data['bars'])
     assert kg([p for p in panels if p.data['mark'] != 'SC1']) == pytest.approx(648.9 + 109.3 + 159.8, rel=0.01)
+    assert kg([p for p in panels if p.data['mark'] == 'SC1']) == pytest.approx(45.3, rel=0.03)    # the workbook's
     s1 = next(p for p in panels if p.data['mark'] == 'S1')
     assert {round(b['sp'] * 25.4) for b in s1.data['bars']} == {150} and s1.data['two_way']
 
@@ -213,6 +214,19 @@ def test_slab_spacing_cells(text, want):
 def test_slab_marks_as_ocr_reads_them(text, want):
     from app.pipeline.schedule_table import slab_mark
     assert slab_mark(text) == want
+
+
+def test_chajja_open_on_one_side():
+    """B11's chajja on ND/41-06: beams on three sides (B48, B11, B51), the free edge a drawn line between them."""
+    from types import SimpleNamespace as N
+    from app.pipeline.slab_marks import open_rect
+    ppi = 1.0                                                     # 1 pt = 1 inch here
+    strips = [N(vertical=True, a=0, b=200, c=0, width_pt=9), N(vertical=True, a=0, b=200, c=139, width_pt=9),
+              N(vertical=False, a=0, b=139, c=100, width_pt=9), N(vertical=False, a=0, b=139, c=180, width_pt=9)]
+    edge = [(70.5, 4.5, 134.5)]                                   # 30" off B11's face (95.5), face to face
+    assert open_rect(80, 85, strips, edge, [], ppi) == (4.5, 70.5, 134.5, 95.5)
+    assert open_rect(80, 85, strips, [(70.5, 40, 134.5)], [], ppi) is None      # a line not spanning face to face
+    assert open_rect(80, 85, strips, [(20, 4.5, 134.5)], [], ppi) is None       # too deep for a chajja
 
 
 STAIR = Path(__file__).parents[1] / 'app/data/basaveshwar/source/ND 41-05-RA-0_Staircase Details.pdf'
