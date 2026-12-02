@@ -237,7 +237,7 @@ def test_staircase_sheet_beams(client, session, proj, floors, storage, queued): 
     """ND/41-05: classified as a staircase from its outlined title block; its beam table gives the floor beam B61 (as in
     the workbook) and the mid-landing beams MLB1/MLB2 (not "B1"/"B2", which are floor beams)."""
     from sqlalchemy import select
-    from app.db.models import BeamSpec, Sheet
+    from app.db.models import BeamSpec, Member, Sheet
     from app.pipeline import stages
     from conftest import sign_in
     from test_scale_ocr import run_all
@@ -246,8 +246,19 @@ def test_staircase_sheet_beams(client, session, proj, floors, storage, queued): 
     post(client, ('nd41-05.pdf', STAIR.read_bytes()))
     sheet = list(run_all(session, storage, queued).values())[0]
     assert (sheet.sheet_type, sheet.drg_no) == ('staircase', 'ND/41-05')
+    # No dimensions to check a scale against, and none borrowed: Add drawings asks for it, and nothing is read yet.
+    assert (sheet.scale_status, sheet.pt_per_in) == ('unchecked', None)
+    assert not session.scalar(select(Member).where(Member.sheet_id == sheet.id, Member.kind == 'stair'))
+    from app.pipeline.jobs import stale_work
+    sheet.scale_status = 'not_needed'                                              # as staircases were before: look again
+    session.flush()
+    assert sheet.id in stale_work(session, stages.now())[3]
+    sheet.scale_status = 'unchecked'
+    session.flush()
     # 1:116, from the 230×500 columns on the sheet (5.65 × 12.25 pt), as a person sets it on Add drawings.
     assert client.patch(f'/api/projects/site-b/sheets/{sheet.id}', json=dict(scale_ratio=116)).status_code == 200
+    session.expire_all()
+    assert sheet.id in stale_work(session, stages.now())[4]                        # the sweep reads it again
     stages.schedule(session, storage, sheet.id)
     s = session.get(Sheet, sheet.id)
     specs = {b.name: b for b in session.scalars(select(BeamSpec).where(BeamSpec.sheet_id == s.id))}
@@ -258,7 +269,7 @@ def test_staircase_sheet_beams(client, session, proj, floors, storage, queued): 
     b61 = next(b for b in INPUTS['beams'] if b['name'] == 'B61')
     assert sorted((x.role, x.nos, x.dia) for x in specs['B61'].bars) == sorted((x['role'], x['nos'], x['dia']) for x in b61['bars'])
     # The staircase: four flights round the well (4, 3, 3, 4 treads of 250), waist 125, 12 @ 175 main, 8 @ 150.
-    from app.db.models import Issue, Member
+    from app.db.models import Issue
     from app.services.inputs_builder import stairs
     st = session.scalar(select(Member).where(Member.sheet_id == s.id, Member.kind == 'stair'))
     assert [f['treads'] for f in st.data['flights']] == [4, 3, 3, 4]

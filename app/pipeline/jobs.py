@@ -17,7 +17,7 @@ from ..db.models import Job, Sheet, Upload
 from ..db.session import session_factory
 from ..settings import get_settings
 from ..storage import get_storage
-from . import stages
+from . import calibrate as cal, stages
 
 log = logging.getLogger('takeoff.worker')
 MAX_TRIES = 3
@@ -113,6 +113,9 @@ def stale_work(db, at) -> tuple[list, list]:
     unread = set(db.scalars(select(Sheet.id).where(Sheet.classify_status.is_(None), Sheet.created_at < cutoff)))
     # Type known but scale not looked at: new sheets, or a person just changed the type.
     unscaled = set(db.scalars(select(Sheet.id).where(Sheet.sheet_type.is_not(None), Sheet.scale_status.is_(None))))
+    # Or a type that has needed a scale since it was looked at (staircases, for their flights).
+    unscaled |= set(db.scalars(select(Sheet.id).where(Sheet.sheet_type.in_(cal.NEEDS_SCALE),
+                                                      Sheet.scale_status == 'not_needed')))
     # Beam layouts with a scale whose members are missing or from an older reader.
     unlaid = set(db.scalars(select(Sheet.id).where(
         Sheet.sheet_type == 'beam_layout', Sheet.pt_per_in.is_not(None),

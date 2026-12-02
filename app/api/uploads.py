@@ -191,6 +191,8 @@ def correct_sheet(p: Editor, sheet_id: str, req: SheetPatch, user: CurrentUser, 
             raise HTTPException(422, 'There is no scale to accept; enter it as 1:N.')
         record('scale', f'1:{round(72 / s.pt_per_in)}' if s.pt_per_in else None, f'1:{round(72 / new)}')
         s.pt_per_in, s.scale_status, s.layout_version = new, 'confirmed', None
+        if s.sheet_type == 'staircase':                  # its flights are read at this scale: the sweep reads it again
+            s.schedule_version = None
         s.scale_note = f'Scale 1:{round(72 / new)} confirmed by {user.name or user.email}.'
         db.flush()
         from ..pipeline.stages import borrow             # sister sheets with no dimensions follow a confirmed scale

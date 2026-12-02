@@ -360,6 +360,10 @@ concrete slope × W × waist + treads × tread × riser / 2 × W; landings both 
 waist. Stored by the schedule stage on staircase sheets with a scale; counted once checked (X-STAIR-WAIT until then),
 for the floor on the sheet or, with none, every measured floor (the typical stair). The workbook leaves stairs out, so
 these are checked against hand-worked numbers (`test_engine_staircase_by_hand`), not an estimate.
+Staircases are in `NEEDS_SCALE` (so Add drawings shows "Scale is 1:N") and `OWN_SCALE` (they neither lend nor borrow
+a scale: ND/41-05 is 1:116 beside a 1:109 plan). The schedule job key carries a staircase's scale and setting one
+clears `schedule_version`, so the per-minute sweep reads the flights again; staircases left `not_needed` before this
+are scaled again by the sweep.
 
 ## Status and next steps
 1. Deploy on DigitalOcean App Platform from `.do/app.yaml` (region blr, Dockerfile, managed Postgres `takeoff-db`,
