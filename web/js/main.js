@@ -1346,19 +1346,19 @@ async function rvShow() {
   const box = m.label_box, cx = m.placed ? (m.x1 + m.x2) / 2 : (box ? (box[0] + box[2]) / 2 : m.x1), cy = m.placed ? (m.y1 + m.y2) / 2 : (box ? (box[1] + box[3]) / 2 : m.y1);
   requestAnimationFrame(() => RV.vw.focus(cx, cy, 3.2));
   rvDraw();
-  const kind = m.data?.top ? 'Top bars' : ({ column: 'Column', panel: 'Slab panel' }[m.kind] || 'Beam');
+  const kind = m.data?.top ? 'Top bars' : ({ column: 'Column', panel: 'Slab panel', stair: 'Staircase' }[m.kind] || 'Beam');
   const barRow = b => `<tr><td>${b.vertical ? 'Up/down the sheet' : 'Across the sheet'}</td><td class="mono">K${b.dia}@${fx(b.sp, 1)}"</td><td class="num">${b.nos}</td><td class="mono">${ftIn(b.length_in)}</td><td class="small muted">${b.source === 'callout' ? 'callout' : 'distribution note'}</td></tr>`;
   const dis = RV.canEdit ? '' : 'disabled';
   form.innerHTML = `
     <div class="row between"><h2>${kind} ${esc(m.name || '')}</h2><span class="small muted">${RV.i + 1} of ${RV.q.items.length} to check</span></div>
     <div class="small">${esc(m.sheet.drg_no || '')} · <span style="color:${confColor(m.confidence)}">confidence ${fx(m.confidence * 100)}%</span></div>
-    ${m.note && m.placed ? `<div class="note ${m.kind === 'panel' ? '' : 'warn'} small">${esc(m.note)}</div>` : ''}
+    ${m.note && m.placed ? `<div class="note ${m.kind === 'panel' || m.kind === 'stair' ? '' : 'warn'} small">${esc(m.note)}</div>` : ''}
     ${!m.placed ? '<div class="note warn small">The label was read but no beam was found next to it. Redraw it on the sheet, or mark it not on the drawing.</div>' : ''}
-    <dl class="kv small">
+    ${m.kind === 'stair' ? rvStair(m.data || {}) : `<dl class="kv small">
       ${m.kind === 'beam' ? `<dt>Drawn width</dt><dd>${m.b_in ? `${fx(m.b_in, 1)}"` : '—'}</dd><dt>Span (centre to centre)</dt><dd>${ftIn(m.length_in)}</dd><dt>Direction</dt><dd>${m.placed ? (m.vertical ? 'Vertical on sheet' : 'Horizontal on sheet') : '—'}</dd>`
         : `<dt>Size as drawn</dt><dd>${m.sheet.pt_per_in ? `${ftIn((m.x2 - m.x1) / m.sheet.pt_per_in)} × ${ftIn((m.y2 - m.y1) / m.sheet.pt_per_in)}` : '—'}</dd>
            ${m.kind === 'panel' && !m.data?.top ? `<dt>Area</dt><dd>${fx(m.area_sqft)} sq ft</dd>${m.data?.thk_in ? `<dt>Thickness note</dt><dd>${fx(m.data.thk_in)}"</dd>` : ''}` : ''}`}
-    </dl>
+    </dl>`}
     ${m.data?.top ? (t => `<dl class="kv small"><dt>Bars</dt><dd class="mono">K${t.dia}@${fx(t.sp, 1)}" · ${t.nos} along ${ftIn(t.line_in)}</dd>
       ${t.shapes.map((sh, i) => `<dt>${t.shapes.length > 1 ? `Shape ${i + 1}` : 'Drawn bar'}</dt><dd>${ftIn(sh.length_in)} (extension + beam) · ${fx(sh.nos, 1)} bars</dd>`).join('')}</dl>
       <p class="small muted">The bars are spaced along the callout line; each runs across the beam as drawn, out to its end in the panel.${t.shapes.length > 1 ? ' The line has alternate bar shapes, which share its bars.' : ''}</p>`)(m.data.top) : ''}
@@ -1383,14 +1383,30 @@ async function rvShow() {
   $('#rvEdit')?.addEventListener('submit', e => { e.preventDefault(); rvAct('save'); });
 }
 
+/* A staircase as read: each flight and its landing, the waist and the bars, so the reader's numbers can be checked
+   against the stair sheet. */
+function rvStair(d) {
+  const fl = d.flights || [], la = d.landings || [];
+  const bar = b => b ? `${b[0]} mm @ ${b[1]} mm` : '<span class="warn-text">not read</span>';
+  const gap = [!d.waist_mm && 'the waist', !d.main && 'the main bars', !d.dist && 'the distribution bars'].filter(Boolean);
+  return `<div class="tw"><table class="small"><thead><tr><th>Flight</th><th class="r">Treads</th><th class="r">Tread</th><th class="r">Width</th><th class="r">Landing</th></tr></thead><tbody>
+      ${fl.map((f, i) => `<tr><td>${i + 1}</td><td class="num">${f.treads}</td><td class="num">${f.tread_mm} mm</td><td class="num">${fx(f.width_mm)} mm</td><td class="num">${la[i] ? `${fx(la[i].l_mm)} × ${fx(la[i].w_mm)} mm` : '—'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <dl class="kv small"><dt>Waist</dt><dd>${d.waist_mm ? `${d.waist_mm} mm` : '<span class="warn-text">not read</span>'}</dd>
+      <dt>Main bars</dt><dd class="mono">${bar(d.main)}</dd><dt>Distribution bars</dt><dd class="mono">${bar(d.dist)}</dd></dl>
+    <p class="small muted">Treads and widths are measured from the plan at the sheet's scale; each landing is taken as the flight width square. Check them against the dimensions on the stair sheet.</p>
+    ${gap.length ? `<div class="note warn small">This staircase is not counted: ${gap.join(', ')} could not be read off the section on the stair sheet.</div>` : ''}`;
+}
+
 function rvDraw() {
   const m = RV.q.items[RV.i]; if (!RV.vw) return;
   const all = RV.members[RV.sheetId] || [];
-  const faint = all.filter(o => !m || o.id !== m.id).map(o => o.kind === 'column' || o.kind === 'panel'
+  const box = k => k === 'column' || k === 'panel' || k === 'stair';
+  const faint = all.filter(o => !m || o.id !== m.id).map(o => box(o.kind)
     ? `<rect x="${o.x1}" y="${o.y1}" width="${o.x2 - o.x1}" height="${o.y2 - o.y1}" style="stroke:#9CA3AF"/>`
     : (o.x1 !== o.x2 || o.y1 !== o.y2) ? `<line x1="${o.x1}" y1="${o.y1}" x2="${o.x2}" y2="${o.y2}" stroke="#9CA3AF"/>` : '').join('');
   let cur = '';
-  if (m && (m.kind === 'column' || m.kind === 'panel')) cur = `<rect x="${m.x1}" y="${m.y1}" width="${m.x2 - m.x1}" height="${m.y2 - m.y1}" style="stroke:#C2410C;stroke-width:4"/>`;
+  if (m && box(m.kind)) cur = `<rect x="${m.x1}" y="${m.y1}" width="${m.x2 - m.x1}" height="${m.y2 - m.y1}" style="stroke:#C2410C;stroke-width:4"/>`;
   else if (m && m.placed) cur = `<line x1="${m.x1}" y1="${m.y1}" x2="${m.x2}" y2="${m.y2}" stroke="#C2410C" style="stroke-width:5;opacity:.9"/>`;
   if (m && m.label_box) { const [a, b, c, d] = m.label_box; cur += `<rect x="${a - 2}" y="${b - 2}" width="${c - a + 4}" height="${d - b + 4}" style="stroke:#C2410C;stroke-dasharray:3 2"/>`; }
   const picks = RV.picks.map(p => `<circle cx="${p.x}" cy="${p.y}" r="2.5" fill="#2563EB"/>`).join('');
