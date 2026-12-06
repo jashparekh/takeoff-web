@@ -23,9 +23,21 @@ def test_callouts(text, want):
 
 @pytest.mark.parametrize('text, want', [
     ('K8@6"C/C', (8, 6)), ('K806"C/C', (8, 6)), ('K1005"C/c', (10, 5)), ('ka@6"C/c', (8, 6)), ('KB06"C/C', (8, 6)),
-    ('@8"c/c', (None, 8)), ('06°C/C', (None, 6)), ('69"C/c', (None, 9)), ('o10°C/c', (None, 10)), ('3K12', None), ('C/C', None)])
+    ('@8"c/c', (None, 8)), ('06°C/C', (None, 6)), ('69"C/c', (None, 9)), ('o10°C/c', (None, 10)), ('3K12', None), ('C/C', None),
+    ('K10086"C/c', (10, 6)), ('K8@46"C/C', None)])
 def test_stirrup_notes(text, want):
     assert stirrup(text) == want
+
+
+def test_stirrup_votes_size_and_spacing_apart(monkeypatch):
+    """B85's end note on Tesseract 5.5.5 reads four ways: voted whole, each has one vote and the first (no size)
+    won; voted field by field it is K8 @ 6."""
+    import app.pipeline.schedule as S
+    at = lambda text: S.Token(text, 70, 280, 76, 284)                                      # noqa: E731
+    by_dpi = {300: 'K808C/C', 400: 'K606C/C', 500: 'K806C/C'}
+    monkeypatch.setattr(S, 'ocr_tokens', lambda path, page, w, dpi, chars: [at(by_dpi[dpi])])
+    (t,) = S.callout_tokens('x.pdf', 1, 0.6, [at('Ke06"C/c')])
+    assert stirrup(t.text) == (8, 6) and not t.doubt
 
 
 def test_dimensions_and_cleaning():
@@ -50,11 +62,16 @@ def test_golden_worklounge_vision_replay():
     from tools.golden_report import vision_report
     r = vision_report()
     # Mac (Tesseract 5.5) / CI on Ubuntu (5.3) when recorded: OCR sends slightly different elevations on each.
-    assert r['recordings'] >= 59 and r['elevations_replayed'] >= 50         # Sonnet only; 52 / 53 replayed
-    assert r['fields_right'] - r['fields_right_ocr_alone'] >= 35            # 320 vs 275 of 405 / 336 vs 291 of 414
-    assert r['fields_silently_wrong'] <= 11                                 # 8 / 10: both readers agree and are wrong
+    assert r['recordings'] >= 59 and r['elevations_replayed'] >= 50         # Sonnet only; 52 / 55 replayed
+    # Tesseract 5.5.5 (Mac, Dec 2026) / 5.3: 324 vs 293 of 405 / 349 vs 306 of 432; when recorded (5.5.4 / 5.3) 320 vs
+    # 275 of 405 / 336 vs 291 of 414. Vision's margin is the smaller one on 5.5.5 because OCR alone now reads the
+    # elevations it sends better (stirrup notes voted field by field), not because the merged result is worse: it is
+    # higher on both, so the floor on fields right went up as the margin's came down.
+    assert r['fields_right'] >= 320
+    assert r['fields_right'] - r['fields_right_ocr_alone'] >= 30
+    assert r['fields_silently_wrong'] <= 11                                 # 10 / 10: both readers agree and are wrong
     assert 'B88-cant Top main' not in r['silently_wrong']                   # 'none drawn' on a cantilever is not read
-    assert r['fully_right'] >= 17                                           # 20 / 18 (16 with OCR alone)
+    assert r['fully_right'] >= 20                                           # 23 / 22
 
 
 @needs_tesseract

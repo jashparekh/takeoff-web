@@ -42,7 +42,8 @@ Product rules (non-negotiable):
   label (`labelled`: value after "DRAWING NO:" / "REVISION:" / "SHEET TITLE", or the line just below in its column),
   else the drawing number with the most parts (ND/41-06 over ND/41); dashes normalised. "TYPICAL FLOOR PLAN (1ST & 3RD)"
   → first floor, with a note to mark the third "same as" (`floor_keys`); a bare floor plan → beam layout, needs review.
-  `CLASSIFY_VERSION` 3. ND/41-06 and ND/41-05 read ND/41-06 / ND/41-05, R0, their titles, beam layout / staircase. Unclear type or floor → `needs_review` with a plain note; a `confirmed` sheet is never re-read.
+  An OCR word under `MIN_CONF` on a line with clear words is read again alone (`ocr.reread`, psm 8): Tesseract 5.5.5
+  reads "3RD)" as "83RD)" at 16. `CLASSIFY_VERSION` 4. ND/41-06 and ND/41-05 read ND/41-06 / ND/41-05, R0, their titles, beam layout / staircase. Unclear type or floor → `needs_review` with a plain note; a `confirmed` sheet is never re-read.
   Then `calibrate` (`calibrate.py`, layouts/slabs/columns/footings only): OCR the feet-inch dimension strings, measure
   each dimension line, and take the largest group agreeing within 2% (≥ 2 needed) as `pt_per_in`. Statuses: `ok`
   (matches the printed scale), `differs` (pilot layout: printed 1:100, measures 1:119 — printed to fit A3), `borrowed`
@@ -102,7 +103,12 @@ Product rules (non-negotiable):
   Review), B67 (the cantilever's top bar read as the span's extra top), B21, B30. The Opus tie-break changed nothing on the pilot (373 vs 374 fields), hence Sonnet only. B4's middle stirrups are
   drawn 8" (both readers); the workbook has 6". CI's Tesseract (Ubuntu, 5.3) reads a few elevations differently from the Mac's (5.5), so it
   sends B32/B43/B56/B81 too; those were recorded with `record_vision --only`. Replay matches by
-  crop hash, else by sheet + elevation (Linux renders different PNG bytes).
+  crop hash, else by sheet + elevation (Linux renders different PNG bytes). Since Tesseract 5.5.5 (Dec 2026) the
+  OCR's completeness also counts callouts the passes read differently (no majority: `Token.doubt`), callout
+  lettering that doesn't parse (K or C/C with no digit) and caps a reading with any required field unread at 0.85;
+  stirrup notes vote bar size and spacing apart (`vote_stirrup`). 5.5.5 / 5.3 replay 52 / 55, 324 / 349 fields
+  right (293 / 306 OCR alone); elevations now sent with no recording (B47, B74; B61, B85 on 5.5.5; B54 on 5.3)
+  are replay misses, not counted: recording them means sending crops (`record_vision --only`).
 - Engine from the drawings (M3): `inputs_builder.beams_from_drawings` builds `beams[]` from layout members (clear span)
   + schedule specs (size, kind, stirrups, bars) when a floor has members; **every member and spec used must be checked
   in Review** (accepted / edited / added), else `NotReady` lists what is left (the API's `not_ready`). Chajja and slab
@@ -320,7 +326,8 @@ Tabular beam schedule (`app/pipeline/schedule_table.py`, `SCHEDULE_VERSION` 2): 
 table — one on ND/41-06 runs 1.1 pt off vertical), columns named from header text (most specific first), each cell
 OCR'd from the lettering render. AutoCAD's single-stroke font is a hairline, so bar and size cells are read three
 ways (strokes thickened 3/5/7 px, the last two digits/T/- only) and the parsed values voted ("53"→3, "2350"→230,
-"167"→16 T); names come from the thinnest reading (thickening turns 3 into 5) and a name the plan lacks is repaired
+"167"→16 T); a bar count read 3 or 5 is settled by the glyph (`three_or_five`: this font's 5 has a left stroke under its
+flat top, the 3 none — Tesseract 5.5.5 read B40's 3 - 12 T as 5 in two of three readings); names come from the thinnest reading (thickening turns 3 into 5) and a name the plan lacks is repaired
 when dropping one digit gives exactly one plan name no other row has ("B335"→B33). Interior-support extra bars are
 written L.H.S. and R.H.S. (the same bars, counted once); `bars.support` (migration 0016) carries conti/end to the
 engine and through Review. The schedule stage reads tables on beam layout sheets too (after the layout, so the plan's
