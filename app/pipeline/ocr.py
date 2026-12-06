@@ -42,22 +42,43 @@ def words(img: Image.Image, box: tuple[int, int, int, int] | None = None) -> lis
     return out
 
 
+def reread(crop: Image.Image, l: int, t: int, w: int, h: int, pad: int = 4) -> tuple[str, float] | None:
+    """One word read again on its own (`--psm 8`, a single word) from its box padded white: (text, confidence)."""
+    box = (max(0, l - pad), max(0, t - pad), min(crop.width, l + w + pad), min(crop.height, t + h + pad))
+    d = pytesseract.image_to_data(crop.crop(box), config='--psm 8', output_type=pytesseract.Output.DICT)
+    got = [(d['text'][i].strip(), float(d['conf'][i])) for i in range(len(d['text'])) if d['text'][i].strip()]
+    if not got:
+        return None
+    return ' '.join(t for t, _ in got), min(c for _, c in got)
+
+
 def lines(img: Image.Image, box: tuple[int, int, int, int] | None = None) -> list[TextLine]:
     """OCR text grouped into lines, as `TextLine`s in page fractions — the same shape the PDF text layer gives, so
-    the title-block reader works on either."""
+    the title-block reader works on either. A word read below MIN_CONF on a line with words read clearly is read
+    again on its own: in sparse mode Tesseract 5.5.5 reads ND/41-06's "(1ST & 3RD)" with "83RD)" at confidence 16
+    (a stroke of the bracket taken as an 8), which would cut the title short; alone it reads "3RD)" clearly."""
     ox, oy = (box[0], box[1]) if box else (0, 0)
     crop = img.crop(box) if box else img
     W, H = img.size
     d = pytesseract.image_to_data(crop, config='--psm 11', output_type=pytesseract.Output.DICT)
+    text = {i: t.strip() for i, t in enumerate(d['text']) if t.strip()}
+    clear = {i for i in text if float(d['conf'][i]) >= MIN_CONF}
+    key = lambda i: (d['block_num'][i], d['par_num'][i], d['line_num'][i])          # noqa: E731
+    clear_lines = {key(i) for i in clear}
+    for i in text.keys() - clear:
+        if key(i) in clear_lines:
+            got = reread(crop, d['left'][i], d['top'][i], d['width'][i], d['height'][i])
+            if got and got[1] >= MIN_CONF:
+                text[i] = got[0]
+                clear.add(i)
     groups: dict[tuple, list[int]] = {}
-    for i, t in enumerate(d['text']):
-        if t.strip() and float(d['conf'][i]) >= MIN_CONF:
-            groups.setdefault((d['block_num'][i], d['par_num'][i], d['line_num'][i]), []).append(i)
+    for i in sorted(clear):
+        groups.setdefault(key(i), []).append(i)
     out = []
     for idx in groups.values():
         l = min(d['left'][i] for i in idx) + ox
         t = min(d['top'][i] for i in idx) + oy
         r = max(d['left'][i] + d['width'][i] for i in idx) + ox
         b = max(d['top'][i] + d['height'][i] for i in idx) + oy
-        out.append(TextLine(' '.join(d['text'][i].strip() for i in idx), l / W, t / H, r / W, b / H))
+        out.append(TextLine(' '.join(text[i] for i in idx), l / W, t / H, r / W, b / H))
     return out

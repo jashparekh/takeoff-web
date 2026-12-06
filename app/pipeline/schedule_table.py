@@ -134,23 +134,72 @@ WORKERS = max(1, min(8, len(os.sched_getaffinity(0)) if hasattr(os, 'sched_getaf
 DIGITS = ' -c tessedit_char_whitelist=0123456789T-'
 
 
-def _cell_texts(img, k: float, box, block: bool = True, digits: bool = False) -> list[str]:
-    """Tesseract on one cell, padded white, once per variant: a block of lines (names, stirrup notes, headers) or a
-    single line. Blank cells give []."""
-    import pytesseract
-    from PIL import ImageFilter, ImageOps
+def _cell_crop(img, k: float, box):
+    """The cell's lettering, inset 4 px from its lines; None for a blank cell."""
     x0, y0, x1, y1 = box
     if x1 - x0 < 4 or y1 - y0 < 4:
-        return []
+        return None
     crop = img.crop((int(x0 * k) + 4, int(y0 * k) + 4, int(x1 * k) - 4, int(y1 * k) - 4))
     if crop.width < 5 or crop.height < 5 or crop.getextrema()[0] > 128:
+        return None
+    return crop
+
+
+def _cell_texts(img, k: float, box, block: bool = True, digits: bool = False, bar: bool = False) -> list[str]:
+    """Tesseract on one cell, padded white, once per variant: a block of lines (names, stirrup notes, headers) or a
+    single line. Blank cells give []. In a bar cell a leading 3 or 5 is settled by the glyph's shape (`three_or_five`)."""
+    import pytesseract
+    from PIL import ImageFilter, ImageOps
+    crop = _cell_crop(img, k, box)
+    if crop is None:
         return []
     out = []
     for thick, only in VARIANTS:
         c = ImageOps.expand(crop.filter(ImageFilter.MinFilter(thick)), border=24, fill=255)
         cfg = f'--psm {6 if block else 7}' + (DIGITS if only and digits else '')
         out.append(' '.join(pytesseract.image_to_string(c, config=cfg).split()))
+    if bar and any(LEAD_35.match(t) for t in out):
+        digit = three_or_five(crop)
+        if digit:
+            out = [LEAD_35.sub(digit, t, count=1) for t in out]
     return out
+
+
+# This font's 3 has a flat top and a diagonal down to its lower bowl; its 5 a flat top and a vertical stroke at the
+# left down to the bowl. Tesseract confuses the two whatever the thickening or scale, and which way it goes changes
+# with its version (5.5.5 reads B40's "3 - 12 T" as 5 in two of three readings, 5.5.4 in one), so the vote alone
+# can't settle a bar count. The left stroke can: ink in the left third of the glyph between 15% and 45% of its
+# height is a 5; none is a 3.
+LEAD_35 = re.compile(r'^\s*(?:53|35|3|5)(?=\D|$)')
+BAR_COLS = ('b1', 'b2', 'top', 'lhs', 'rhs', 'end')
+
+
+def three_or_five(crop) -> str | None:
+    """'3' or '5' from the shape of the cell's first full-height glyph (assumed to be one of the two); None if no
+    glyph is found."""
+    import numpy as np
+    ink = np.asarray(crop) < 128
+    cols = ink.any(axis=0)
+    if not cols.any():
+        return None
+    runs, x = [], 0                                   # glyphs = runs of columns holding ink (lettering is spaced)
+    while x < len(cols):
+        if cols[x]:
+            s0 = x
+            while x < len(cols) and cols[x]:
+                x += 1
+            rows = np.flatnonzero(ink[:, s0:x].any(axis=1))
+            runs.append((s0, x, rows[0], rows[-1] + 1))
+        else:
+            x += 1
+    tall = max(b - t for _, _, t, b in runs)
+    s0, s1, t, b = next(r for r in runs if r[3] - r[2] >= 0.8 * tall)
+    glyph = ink[t:b, s0:s1]
+    h, w = glyph.shape
+    if h < 8 or w < 4:
+        return None
+    left = glyph[int(h * 0.15):int(h * 0.45) + 1, :max(1, w // 3)]
+    return '5' if left.sum() >= 2 else '3'
 
 
 def _cell_text(img, k: float, box, block: bool = True) -> str:
@@ -307,7 +356,8 @@ def read_tables(path: str, page_no: int, known: set[str] | None = None) -> list[
         jobs = {(j, key): (xs[i], top, xs[i + 1], bot) for j, (top, bot) in enumerate(bands) for i, key in enumerate(cols)}
         with ThreadPoolExecutor(max_workers=WORKERS) as ex:  # Tesseract runs as a subprocess: safe in parallel
             got = dict(zip(jobs, ex.map(lambda jk: _cell_texts(img, k, jobs[jk], block=jk[1] in ('names', 'stirrups'),
-                                                                     digits=jk[1] in DIGIT_COLS), jobs)))
+                                                                     digits=jk[1] in DIGIT_COLS,
+                                                                     bar=jk[1] in BAR_COLS), jobs)))
         rows = []
         for j, (top, bot) in enumerate(bands):
             row = parse_row({key: got[(j, key)] for key in cols})

@@ -37,6 +37,7 @@ class Token:
     y0: float
     x1: float
     y1: float
+    doubt: bool = False              # the passes that read it disagree (callout_tokens)
 
     @property
     def cx(self):
@@ -81,12 +82,20 @@ def stirrup(text: str) -> tuple[int | None, int] | None:
     head = re.sub(r'^([^\dK]*K)[ABS](?=[@0OEA]?\d)', r'\g<1>8', head)        # K8 read as KA / KB / KS
     m = re.match(r'^[^\dK]*K?\s*(12|10|8|6)[@0OEA]+(\d{1,2})$', head.replace('K', 'K', 1)) if 'K' in head[:3] else None
     if m:
-        return int(m.group(1)), int(m.group(2))
+        sp = spacing_in(m.group(2))
+        return (int(m.group(1)), sp) if sp else None
     m = re.match(r'^[^\d]*?[@0OEA]?(\d{1,2})$', head)
-    if m and 3 <= int(m.group(1)) <= 12:
-        return None, int(m.group(1))
-    if m and len(m.group(1)) == 2 and m.group(1)[0] in '0689' and 3 <= int(m.group(1)[1]) <= 9:
-        return None, int(m.group(1)[1])                  # '69"C/C': the @ read as a digit
+    sp = spacing_in(m.group(1)) if m else None
+    return (None, sp) if sp else None
+
+
+def spacing_in(digits: str) -> int | None:
+    """A stirrup spacing in inches, 3–12. '69' / '86' are the @ read as a digit before a 9 / 6 ('K10086"C/C' is
+    K10@6, as Tesseract 5.5.5 reads B87's end note); anything else out of range is no reading."""
+    if 3 <= int(digits) <= 12:
+        return int(digits)
+    if len(digits) == 2 and digits[0] in '0689' and 3 <= int(digits[1]) <= 9:
+        return int(digits[1])
     return None
 
 
@@ -117,6 +126,7 @@ class Elevation:
     y_bot: float
     label: Token
     tokens: list = field(default_factory=list)
+    doubtful: list = field(default_factory=list)       # tokens the OCR passes read differently
     bars: list[Bar] = field(default_factory=list)
     stirrup: dict | None = None
     notes: list[str] = field(default_factory=list)
@@ -229,6 +239,7 @@ def read_elevation(e: Elevation, calls: list[Token], dims: list[Token], supports
     mine = [t for t in calls if inside(t)]
     my_dims = [t for t in dims if inside(t) and (dim_inches(t.text) or 'EQ' in clean(t.text))]
     e.tokens = [t.text for t in mine]
+    e.doubtful = [t.text for t in mine if t.doubt and parsed(t)]
     top = sorted((t for t in mine if t.cy < e.y_top + 1 and callouts(t.text)), key=lambda t: t.cx)
     bot = sorted((t for t in mine if e.y_top + 1 <= t.cy <= e.y_bot + 7 and callouts(t.text)), key=lambda t: t.cx)
     stirs = sorted(((t, stirrup(t.text)) for t in mine if t.cy > e.y_bot + 4), key=lambda p: p[0].cx)
@@ -306,11 +317,29 @@ def callout_tokens(path: str, page_no: int, w: float, first: list[Token]) -> lis
         if not good:
             out.append(gq[0])
             continue
+        notes = [stirrup(t.text) for t in good if not callouts(t.text)]
+        if len(notes) == len(good) and len(notes) > 1:
+            out.append(vote_stirrup(good, notes))
+            continue
         votes: dict = defaultdict(list)
         for t in good:
             votes[repr(parsed(t))].append(t)
-        out.append(max(votes.values(), key=len)[0])
+        win = max(votes.values(), key=len)
+        out.append(Token(win[0].text, win[0].x0, win[0].y0, win[0].x1, win[0].y1, doubt=len(votes) > 1 and 2 * len(win) <= len(good)))
     return out
+
+
+def vote_stirrup(toks: list[Token], notes: list[tuple]) -> Token:
+    """One stirrup note read several ways: spacing and bar size voted apart (a reading without the size, '@6"C/C',
+    backs the spacing and says nothing about the size). B85's end note reads (None, 6), (8, 8), (6, 6), (8, 6) on
+    Tesseract 5.5.5: voted whole, every reading has one vote and the first, without a size, wins; apart, K8 @ 6."""
+    def top(vals):
+        vals = [v for v in vals if v is not None]
+        return max(vals, key=vals.count) if vals else None       # first reading wins a tie
+    sps = [n[1] for n in notes]
+    sp, dia = top(sps), top([n[0] for n in notes])
+    t = toks[sps.index(sp)]
+    return Token(f'K{dia}@{sp}"C/C' if dia else f'@{sp}"C/C', t.x0, t.y0, t.x1, t.y1, doubt=len(set(sps)) > 1 and 2 * sps.count(sp) <= len(sps))
 
 
 def long_line_length(vec: g.Vectors, w: float) -> float:
@@ -358,6 +387,13 @@ def confidence(e: Elevation) -> float:
     score = sum(r in roles for r in want) / len(want) * 0.5
     st = e.stirrup or {}
     score += 0.3 * sum(st.get(k) is not None for k in ('dia', 'end_in', 'mid_in')) / 3
-    unread = sum(1 for t in e.tokens if not callouts(t) and not stirrup(t) and re.search(r'\d', t))
+    # Callout lettering that didn't parse: digits, the K every bar callout carries or the C/C every stirrup note ends
+    # with ('SKIG' is a 3K16 misread, "or'c/c" a stirrup note).
+    unread = sum(1 for t in e.tokens if not callouts(t) and not stirrup(t) and re.search(r'[\dK]|C/C', clean(t)))
+    unread += len(getattr(e, 'doubtful', []))
     score += 0.2 * (1 if not unread else max(0.0, 1 - unread / 3))
+    if not all(r in roles for r in want) or any(st.get(k) is None for k in ('dia', 'end_in', 'mid_in')):
+        # A required field not read leaves the reading incomplete, however clean the rest: one stirrup field short
+        # scored exactly 0.9, the vision gate, so B10 (no stirrup size read on Tesseract 5.5.5) skipped the check.
+        score = min(score, 0.85)
     return round(score, 2)
