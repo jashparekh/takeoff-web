@@ -1069,25 +1069,35 @@ function sheetPlace(s) {
   return [typeLabel(s.sheet_type) || 'Type not known', floorLabel(s.floor_id) || 'Floor not known'].join(' · ');
 }
 
-/* Coverage: for each building, floors × the drawings each floor needs. Missing cells say what to upload. */
+/* Coverage: for each building, floors × the drawings each floor needs. Missing cells say what to upload. A floor
+   marked the same as a measured floor is covered by that floor's drawings; a beam schedule table drawn on the layout
+   covers the schedule; a staircase sheet with no floor is the stair at every floor. */
 function renderCoverage() {
   const el = $('#coverage'); if (!el) return;
   const sheets = Object.values(S.upSheets || {}).filter(s => !s.superseded_by);     // replaced revisions don't count
   if (!sheets.length || !S.sheetTypes?.length) { el.hidden = true; return; }
   const cols = S.sheetTypes.filter(t => t.coverage);
-  const at = (fid, type) => sheets.filter(s => s.floor_id === fid && s.sheet_type === type);
-  const loose = sheets.filter(s => s.classify_status && (!s.floor_id || !s.sheet_type));
+  const at = (fid, type) => sheets.filter(s => s.floor_id === fid && (s.sheet_type === type
+    || (type === 'beam_schedule' && s.sheet_type === 'beam_layout' && s.has_schedule)));
+  const everyFloor = sheets.filter(s => s.sheet_type === 'staircase' && !s.floor_id);
+  const loose = sheets.filter(s => s.classify_status && !everyFloor.includes(s) && (!s.floor_id || !s.sheet_type));
+  const chip = (s, c) => `<a href="${P}upload/${s.id}" data-sheet="${s.id}" class="chip ${needsYou(s) ? 'medium' : 'ok'}" title="${esc(SCALE_CHECK.includes(s.scale_status) ? 'Scale to check' : c === 'beam_schedule' && s.sheet_type === 'beam_layout' ? 'Schedule table on the layout' : '')}">${esc(s.drg_no || `p.${s.page_no}`)}</a>`;
   const check = sheets.filter(needsYou);
   const other = sheets.filter(s => s.floor_id && s.sheet_type && !cols.some(c => c.key === s.sheet_type));
   el.hidden = false;
   el.innerHTML = `<div class="hd"><h2>Coverage</h2><span class="small muted">${check.length ? `${check.length} sheet${check.length === 1 ? '' : 's'} to check` : 'Sheets are placed by their title block and their scale is checked'}</span></div>
   ${S.project.buildings.map(b => `<div class="tw"><table class="cov">
     <thead><tr><th>${esc(b.name)}${b.copies > 1 ? ` <span class="muted">× ${b.copies}</span>` : ''}</th>${cols.map(c => `<th>${esc(c.label)}</th>`).join('')}<th>Other</th></tr></thead>
-    <tbody>${b.floors.map(f => `<tr><td>${esc(f.name)}</td>${cols.map(c => {
+    <tbody>${b.floors.map(f => {
+      const same = f.same_as && b.floors.find(x => x.id === f.same_as);
+      if (same) return `<tr><td>${esc(f.name)}</td><td colspan="${cols.length + 1}" class="small muted">Same as ${esc(same.name)}: counted from its drawings</td></tr>`;
+      return `<tr><td>${esc(f.name)}</td>${cols.map(c => {
       const got = at(f.id, c.key);
-      return `<td>${got.length ? got.map(s => `<a href="${P}upload/${s.id}" data-sheet="${s.id}" class="chip ${needsYou(s) ? 'medium' : 'ok'}" title="${esc(SCALE_CHECK.includes(s.scale_status) ? 'Scale to check' : '')}">${esc(s.drg_no || `p.${s.page_no}`)}</a>`).join(' ') : '<span class="muted small">Missing</span>'}</td>`;
-    }).join('')}<td>${other.filter(s => s.floor_id === f.id).map(s => `<a href="${P}upload/${s.id}" data-sheet="${s.id}" class="chip" title="${esc(typeLabel(s.sheet_type))}">${esc(s.drg_no || `p.${s.page_no}`)}</a>`).join(' ')}</td></tr>`).join('')}</tbody>
+      return `<td>${got.length ? got.map(s => chip(s, c.key)).join(' ') : '<span class="muted small">Missing</span>'}</td>`;
+    }).join('')}<td>${other.filter(s => s.floor_id === f.id).map(s => `<a href="${P}upload/${s.id}" data-sheet="${s.id}" class="chip" title="${esc(typeLabel(s.sheet_type))}">${esc(s.drg_no || `p.${s.page_no}`)}</a>`).join(' ')}</td></tr>`;
+    }).join('')}</tbody>
   </table></div>`).join('')}
+  ${everyFloor.length ? `<div class="pad small row">Staircase, every floor: ${everyFloor.map(s => chip(s, 'staircase')).join(' ')}</div>` : ''}
   ${loose.length ? `<div class="pad small stack"><b>Not placed yet</b><div class="row">${loose.map(s => `<a href="${P}upload/${s.id}" data-sheet="${s.id}" class="chip medium">${esc(s.drg_no || `${s.filename} p.${s.page_no}`)}</a>`).join('')}</div><span class="muted">Open each one and pick its type and floor.</span></div>` : ''}`;
 }
 
