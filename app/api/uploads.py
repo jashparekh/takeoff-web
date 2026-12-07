@@ -60,13 +60,18 @@ def read_checked(f: UploadFile, limit: int) -> tuple[str, int]:
     return h.hexdigest(), size
 
 
-def upload_dict(u: Upload, slug: str) -> dict:
+def upload_dict(u: Upload, slug: str, tables: set | None = None) -> dict:
     return dict(id=str(u.id), filename=u.filename, size_bytes=u.size_bytes, status=u.status, error=u.error,
                 pages=u.pages, new_sheets=u.new_sheets, created_at=u.created_at.isoformat() if u.created_at else None,
-                sheets=[sheet_dict(s, slug) for s in u.sheets])
+                sheets=[sheet_dict(s, slug, tables) for s in u.sheets])
 
 
-def sheet_dict(s: Sheet, slug: str) -> dict:
+def schedule_sheets(db, project_id) -> set:
+    """Sheets with beam schedule rows read off them: schedule sheets, and layouts with the table drawn on them."""
+    return set(db.scalars(select(BeamSpec.sheet_id).where(BeamSpec.project_id == project_id).distinct()))
+
+
+def sheet_dict(s: Sheet, slug: str, tables: set | None = None) -> dict:
     base = f'/api/projects/{slug}/sheets/{s.id}'
     ready = s.status == 'ready'
     return dict(id=str(s.id), upload_id=str(s.upload_id), page_no=s.page_no, status=s.status, error=s.error,
@@ -79,7 +84,8 @@ def sheet_dict(s: Sheet, slug: str) -> dict:
                 scale_note=s.scale_note, layout_note=s.layout_note,
                 superseded_by=str(s.superseded_by) if s.superseded_by else None,
                 thumb_url=f'{base}/thumb.png' if ready else None,
-                image_url=f'{base}/display.png' if ready else None)
+                image_url=f'{base}/display.png' if ready else None,
+                **({} if tables is None else dict(has_schedule=s.id in tables)))
 
 
 @router.post('/api/projects/{pid}/uploads', status_code=201)
@@ -124,14 +130,16 @@ def create_uploads(p: Editor, user: CurrentUser, db: Db, storage: Store, enqueue
 @router.get('/api/projects/{pid}/uploads')
 def list_uploads(p: Viewer, db: Db):
     ups = db.scalars(select(Upload).where(Upload.project_id == p.id).order_by(Upload.created_at.desc())).all()
-    return [upload_dict(u, p.slug) for u in ups]
+    tables = schedule_sheets(db, p.id)
+    return [upload_dict(u, p.slug, tables) for u in ups]
 
 
 @router.get('/api/projects/{pid}/sheets')
 def list_sheets(p: Viewer, db: Db):
     ss = db.scalars(select(Sheet).join(Upload).where(Sheet.project_id == p.id)
                     .order_by(Upload.created_at, Sheet.page_no)).all()
-    return [dict(sheet_dict(s, p.slug), filename=s.upload.filename) for s in ss]
+    tables = schedule_sheets(db, p.id)
+    return [dict(sheet_dict(s, p.slug, tables), filename=s.upload.filename) for s in ss]
 
 
 @router.get('/api/sheet-types')

@@ -29,7 +29,9 @@ Product rules (non-negotiable):
   until uploads store them (M1); `model.json` is cached — restart after changing it.
 - `app/api/compare.py` — notebook comparison (the issues raised from it are checks).
 - `app/api/uploads.py` — `POST /api/projects/{pid}/uploads` (editor; multipart `files`; checks size and `%PDF-` only,
-  never opens the PDF; same SHA-256 → existing upload), `GET …/uploads`, `GET …/sheets`, `GET …/sheets/{id}/thumb.png|
+  never opens the PDF; same SHA-256 → existing upload), `GET …/uploads`, `GET …/sheets` (sheets carry `has_schedule`:
+  beam schedule rows read off them, so a layout with its table covers the floor's schedule on Add drawings' Coverage,
+  where a "same as" floor shows as covered and a staircase sheet with no floor is the stair at every floor), `GET …/sheets/{id}/thumb.png|
   display.png` (302 to a 10-minute storage link), `PATCH …/sheets/{id}` (editor: `sheet_type`, `floor_id`; marks the sheet
   confirmed and writes `corrections`), `GET /api/sheet-types`.
 - `app/pipeline/` — worker (`arq app.pipeline.jobs.WorkerSettings`). `stages.py`: `ingest` (pages → `sheets`, a page

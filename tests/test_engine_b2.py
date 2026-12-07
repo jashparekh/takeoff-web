@@ -169,6 +169,8 @@ def test_schedule_stage_reads_the_table_on_the_layout_sheet(client, session, pro
     stages.schedule(session, storage, sheet.id)
     s = session.get(Sheet, sheet.id)
     assert s.schedule_version == stages.SCHEDULE_VERSION and '75 beams from 16 rows of the beam schedule table' in s.layout_note
+    listed = client.get('/api/projects/site-b/uploads').json()[0]['sheets'][0]      # Add drawings: the layout covers
+    assert listed['has_schedule'] is True                                            # the floor's beam schedule too
     specs = {b.name: b for b in session.scalars(select(BeamSpec).where(BeamSpec.sheet_id == s.id))}
     b7 = specs['B7']
     assert (round(b7.b_in * 25.4), round(b7.D_in * 25.4), b7.kind, b7.source) == (230, 600, 'S', 'ocr-table')
