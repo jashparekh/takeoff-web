@@ -18,6 +18,7 @@ from sqlalchemy import func, select
 from ..auth.deps import CurrentUser, Db, project_role
 from ..db.models import BeamSpec, Building, Correction, Floor, Member, Project, Sheet, Upload
 from ..pipeline.classify import COVERAGE_TYPES, TYPE_LABELS
+from ..services import revisions
 from ..settings import get_settings
 from ..storage import Storage, get_storage, upload_key
 
@@ -188,6 +189,9 @@ def correct_sheet(p: Editor, sheet_id: str, req: SheetPatch, user: CurrentUser, 
                 s.layout_version = None        # read the layout again (or drop it) for the new type
                 if s.scale_status != 'confirmed':
                     s.scale_status = None      # the worker checks the scale again for the new type
+    if 'floor_id' in sent:
+        db.flush()
+        revisions.relink(db, s)                # the same drawing number in another building is another drawing
     if req.confirm and sent & {'sheet_type', 'floor_id', 'confirm'}:
         s.classify_status, s.classify_note = 'confirmed', None
     if req.scale_ratio is not None or req.accept_scale:

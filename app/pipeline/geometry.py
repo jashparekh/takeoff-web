@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 import pypdfium2 as pdfium
 import pypdfium2.raw as R
 
-from .pdf import PDFIUM, open_pdf
+from .pdf import PDFIUM, open_pdf, unrotated_size
 
 AXIS_TOL = 0.3          # pt: a segment this close to horizontal/vertical counts as such
 MERGE_TOL = 0.35        # pt: collinear segments within this of each other share a line
@@ -66,7 +66,7 @@ def read_vectors(path: str, page_no: int) -> Vectors:
         pdf = open_pdf(path)
         try:
             page = pdf[page_no - 1]
-            W, H = page.get_size()
+            W, H = unrotated_size(page)
             rot = page.get_rotation()
             m, x, y, w = R.FS_MATRIX(), ctypes.c_float(), ctypes.c_float(), ctypes.c_float()
             fill, stroke = ctypes.c_int(), ctypes.c_int()
@@ -171,9 +171,9 @@ class BeamEdges:
     strips: list[Strip] = field(default_factory=list)
 
 
-def beam_edges(vec: Vectors, pt_per_in: float) -> BeamEdges | None:
+def beam_edges(vec: Vectors, pt_per_in: float, widths_in: tuple = BEAM_IN) -> BeamEdges | None:
     """The stroke width whose lines pair up into the most strip length at plausible beam widths."""
-    lo, hi = BEAM_IN[0] * pt_per_in, BEAM_IN[1] * pt_per_in
+    lo, hi = widths_in[0] * pt_per_in, widths_in[1] * pt_per_in
     gap = 16 * pt_per_in                           # join dashes and gaps up to ~16 inches
     best = None
     for w, n in sorted(vec.widths().items(), key=lambda kv: -kv[1])[:8]:
@@ -274,6 +274,60 @@ def columns(vec: Vectors, pt_per_in: float, edge_width: float) -> list[Rect]:
         if not any(abs(r.cx - k.cx) < 1 and abs(r.cy - k.cy) < 1 for k in keep):
             keep.append(r)
     return keep
+
+
+def solid_columns(vec: Vectors, pt_per_in: float, k: float = 6.0) -> list[Rect]:
+    """Columns drawn as solid fills, whatever they are made of: AutoCAD exports a solid as a stack of thin slices (or
+    one rectangle), and a round column as slices of a disc. Fills that touch are one shape; a column is a shape of
+    column size that fills most of its box (a disc fills 79%, a door wedge half)."""
+    import cv2
+    import numpy as np
+    img = np.zeros((int(vec.height * k) + 2, int(vec.width * k) + 2), np.uint8)
+    hi = COLUMN_IN[1] * pt_per_in
+    for p in vec.paths:
+        if not p.filled or len(p.points) < 3:
+            continue
+        pts = np.array([(x, y) for _, x, y in p.points], float)
+        if (np.ptp(pts, axis=0) <= hi).all():
+            cv2.fillPoly(img, [np.round(pts * k).astype(np.int32)], 255)
+    img = cv2.morphologyEx(img, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    n, _, stats, _ = cv2.connectedComponentsWithStats(img)
+    out = []
+    for x, y, w, h, area in stats[1:]:
+        lo_in, hi_in = (d / k / pt_per_in for d in sorted((w, h)))
+        if COLUMN_IN[0] <= lo_in and hi_in <= COLUMN_IN[1] and area > 0.7 * w * h:
+            out.append(Rect(x / k, y / k, (x + w) / k, (y + h) / k, 0, True))
+    return out
+
+
+def sloping_strips(vec: Vectors, width: float, lo: float, hi: float, min_len: float) -> list[tuple]:
+    """Beams drawn at an angle: pairs of parallel lines `lo`–`hi` pt apart that run beside each other for at least
+    `min_len`. Returns (x0, y0, x1, y1, spacing) centrelines, the longest first; pairs on the same centreline once."""
+    segs = []
+    for p in vec.paths:
+        if abs(p.width - width) > 0.005:
+            continue
+        for (_, x0, y0), (t, x1, y1) in zip(p.points, p.points[1:]):
+            n = math.dist((x0, y0), (x1, y1))
+            if t == R.FPDF_SEGMENT_LINETO and n >= min_len and min(abs(x1 - x0), abs(y1 - y0)) > 0.05 * n:
+                if x1 < x0:
+                    x0, y0, x1, y1 = x1, y1, x0, y0
+                segs.append((x0, y0, x1, y1, n))
+    found = []
+    for i, (x0, y0, x1, y1, n) in enumerate(segs):
+        ux, uy = (x1 - x0) / n, (y1 - y0) / n
+        for a0, b0, a1, b1, m in segs[i + 1:]:
+            if abs(ux * (b1 - b0) - uy * (a1 - a0)) > 0.02 * m:
+                continue
+            d = ux * (b0 - y0) - uy * (a0 - x0)
+            if not lo <= abs(d) <= hi:
+                continue
+            s0, s1 = sorted((ux * (a0 - x0) + uy * (b0 - y0), ux * (a1 - x0) + uy * (b1 - y0)))
+            s, e = max(0, s0), min(n, s1)
+            if e - s >= min_len:
+                ox, oy = x0 - uy * d / 2, y0 + ux * d / 2
+                found.append((ox + ux * s, oy + uy * s, ox + ux * e, oy + uy * e, abs(d)))
+    return sorted(found, key=lambda f: -math.dist(f[:2], f[2:4]))
 
 
 # ---------- slab outline ----------

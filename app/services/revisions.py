@@ -13,10 +13,10 @@ from __future__ import annotations
 import math
 import re
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..db.models import BeamSpec, Member, Sheet
+from ..db.models import BeamSpec, Building, Floor, Member, Sheet
 
 CHECKED = ('accepted', 'edited', 'added')
 NEAR_PT = 30                       # same beam on the new revision: same name, midpoint within this
@@ -44,9 +44,23 @@ def norm_drg(drg: str | None) -> str | None:
     return re.sub(r'[\s_]+', '', drg).upper() if drg else None
 
 
+def building(db: Session, s: Sheet):
+    return db.scalar(select(Floor.building_id).where(Floor.id == s.floor_id)) if s.floor_id else None
+
+
+def same_building(db: Session, a: Sheet, b: Sheet) -> bool | None:
+    """Consultants reuse drawing numbers from block to block (third project: ST-R-09 is a main house plan and the
+    recreational block's beam details). None when the project has several buildings and a sheet's is not known."""
+    if db.scalar(select(func.count()).select_from(Building).where(Building.project_id == a.project_id)) < 2:
+        return True
+    x, y = building(db, a), building(db, b)
+    return None if x is None or y is None else x == y
+
+
 def link(db: Session, s: Sheet) -> Sheet | None:
-    """After classify: if another live sheet has the same drawing number, the higher revision supersedes the lower.
-    Returns the sheet `s` supersedes, if any. Same or unreadable revisions are left alone (with a note)."""
+    """After classify: if another live sheet of the same building has the same drawing number, the higher revision
+    supersedes the lower. Returns the sheet `s` supersedes, if any. Same or unreadable revisions, and sheets whose
+    building is not known yet, are left alone (with a note)."""
     key = norm_drg(s.drg_no)
     if not key or s.superseded_by:
         return None
@@ -56,9 +70,15 @@ def link(db: Session, s: Sheet) -> Sheet | None:
     replaced = None
     for o in others:
         a, b = rev_key(s.revision), rev_key(o.revision)
+        same = same_building(db, s, o)
+        if same is False:
+            continue
+        if same is None and a and b and a != b:
+            _note(s, f'Same drawing number as another sheet ({o.drg_no} {o.revision}); both are kept until both sheets '
+                     'have their floor set, since another building may use the same number.')
+            continue
         if a is None or b is None or a == b:
-            note = f'Same drawing number as another sheet ({o.drg_no} {o.revision or "no revision"}); both are kept.'
-            s.classify_note = f'{s.classify_note} {note}'.strip() if s.classify_note and note not in s.classify_note else note
+            _note(s, f'Same drawing number as another sheet ({o.drg_no} {o.revision or "no revision"}); both are kept.')
             continue
         if a > b:
             o.superseded_by = s.id
@@ -68,6 +88,26 @@ def link(db: Session, s: Sheet) -> Sheet | None:
             break
     db.flush()
     return replaced
+
+
+def _note(s: Sheet, note: str) -> None:
+    if note not in (s.classify_note or ''):
+        s.classify_note = f'{s.classify_note} {note}' if s.classify_note else note
+
+
+def relink(db: Session, s: Sheet) -> None:
+    """After a person moves a sheet to another floor: undo replacements that now cross buildings, then link again."""
+    for o in db.scalars(select(Sheet).where(Sheet.superseded_by == s.id)):
+        if same_building(db, s, o) is False:
+            o.superseded_by = None
+    if s.superseded_by and same_building(db, s, db.get(Sheet, s.superseded_by)) is False:
+        s.superseded_by = None
+    db.flush()
+    was = s.superseded_by
+    replaced = link(db, s)
+    newer = s if replaced else db.get(Sheet, s.superseded_by) if s.superseded_by and not was else None
+    if newer is not None:                       # both may be read already: bring people's decisions across now
+        carry_over(db, newer)
 
 
 def predecessor(db: Session, s: Sheet) -> Sheet | None:

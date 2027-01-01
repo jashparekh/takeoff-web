@@ -42,6 +42,12 @@ def open_pdf(path: str) -> pdfium.PdfDocument:
 
 
 def page_size(page: pdfium.PdfPage) -> tuple[float, float]:
+    """Width and height as displayed: pdfium's page size already has the page's rotation applied."""
+    return page.get_size()
+
+
+def unrotated_size(page: pdfium.PdfPage) -> tuple[float, float]:
+    """Width and height of the page's own space, in which pdfium gives text and path positions."""
     w, h = page.get_size()
     return (h, w) if page.get_rotation() in (90, 270) else (w, h)
 
@@ -49,7 +55,7 @@ def page_size(page: pdfium.PdfPage) -> tuple[float, float]:
 def page_hash(page: pdfium.PdfPage) -> str:
     """SHA-256 of a small grayscale render plus the page size. Byte-level PDF hashes differ between exports of the
     same drawing (ids, timestamps); what the page shows doesn't."""
-    w, h = page_size(page)
+    w, h = unrotated_size(page)          # not the displayed size: fingerprints already stored were made with this
     img = page.render(scale=36 / 72, grayscale=True).to_pil()
     return hashlib.sha256(f'{w:.1f}x{h:.1f}:'.encode() + img.tobytes()).hexdigest()
 
@@ -138,7 +144,7 @@ def text_lines(path: str, page_no: int) -> list[TextLine]:
         pdf = open_pdf(path)
         try:
             page = pdf[page_no - 1]
-            w, h = page.get_size()
+            w, h = unrotated_size(page)
             tp = page.get_textpage()
             out = []
             for i in range(tp.count_rects()):

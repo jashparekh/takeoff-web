@@ -162,6 +162,15 @@ def get_project(p: Viewer, user: CurrentUser, db: Db):
                 model=build_model(db, p) or model_file(p.slug), beams_input=beams)
 
 
+@router.get('/api/projects/{pid}/model/{sheet_id}')
+def get_model(p: Viewer, sheet_id: str, db: Db):
+    """The 3D model of another beam layout (the project payload carries the first)."""
+    m = build_model(db, p, sheet_id)
+    if m is None:
+        raise HTTPException(404, 'No beams have been read from that sheet.')
+    return m
+
+
 class CalcRequest(BaseModel):
     overrides: dict[str, float] = {}
 

@@ -52,3 +52,26 @@ def test_structnik_sheets_by_ocr(name, want):
     r = cls.classify(ocr_title_block(path, 1), FLOORS, name, ocr=True)
     tb = r.title_block
     assert (tb.drg_no, tb.revision, tb.title, r.sheet_type, r.floor_id) == want and r.status == 'needs_review'
+
+
+def test_drawing_title_and_rev_labels():
+    """Beams and Spans LLP: "Drawing Title :", "Rev :" with values below; an empty revision table above them."""
+    lines = [TextLine('GENERAL NOTES:', .85, .1, .9, .11), TextLine('DRAWING ISSUE/REVISION DETAILS', .86, .44, .91, .45),
+             TextLine('Drawing No.', .86, .45, .87, .455), TextLine('Date', .9, .45, .91, .455), TextLine('Key Plan :', .86, .61, .88, .62),
+             TextLine('THE REINFORCEMENT SHALL BE FE-500', .86, .2, .95, .21),
+             TextLine('Drawing Title :', .857, .883, .875, .887), TextLine('FF ROOF SLAB BEAM DETAILS', .857, .89, .93, .895),
+             TextLine('Rev :', .947, .92, .951, .922), TextLine('02', .947, .929, .951, .933),
+             TextLine('Drawing No :', .913, .925, .925, .928), TextLine('ST-R-09', .917, .933, .93, .936)]
+    r = cls.classify(lines, [('g', 'Ground floor'), ('f', 'First floor'), ('t', 'Terrace')], 'x.pdf')
+    t = r.title_block
+    assert (t.drg_no, t.revision, t.title) == ('ST-R-09', '02', 'FF ROOF SLAB BEAM DETAILS')
+    assert (r.sheet_type, r.floor_id, r.status) == ('beam_schedule', 'f', 'auto')
+
+
+def test_a_steel_grade_is_not_a_drawing_number():
+    """BEAM DETAIL 19-09-2024: the number is left blank on the sheet, so it stays blank here."""
+    lines = [TextLine('8. THE REINFORCEMENT SHALL OF GRADE Fe-500 AS PER IS', .87, .7, .96, .705),
+             TextLine('Drawing Title :', .869, .896, .886, .901), TextLine('GROUND FLOOR BEAM DETAIL', .869, .902, .934, .907),
+             TextLine('Drawing No :', .927, .94, .938, .943)]
+    t = cls.read_title_block(lines)
+    assert t.drg_no is None and t.title == 'GROUND FLOOR BEAM DETAIL'
