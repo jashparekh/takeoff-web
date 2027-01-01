@@ -52,6 +52,7 @@ FLOOR_WORDS: list[tuple[str, list[str], list[str]]] = [
 def floor_keys(text: str) -> list[str]:
     """Every floor the text names, in the order written: 'TYPICAL FLOOR PLAN (1ST & 3RD)' → ['1', '3']."""
     u = re.sub(r'[_]+', ' ', text.upper())
+    u = re.sub(r'\b(FLOOR|FLR|[GFST]\.?F\.?)\s+ROOF\b', r'\1', u)        # "FF ROOF SLAB": the slab over the first floor
     found: dict[str, int] = {}
     for key, words, short in FLOOR_WORDS:
         for rx in [rf'(?<![A-Z]){w}(?![A-Z])' for w in words] + [rf'(?<![A-Z0-9.]){p}(?![A-Z0-9])' for p in short]:
@@ -68,7 +69,7 @@ def floor_key(text: str) -> str | None:
     return keys[0] if len(keys) == 1 else None
 
 
-DRG_NO = re.compile(r'\b[A-Z]{1,6}(?:[-/][A-Z0-9]{1,6}){1,5}\b')
+DRG_NO = re.compile(r'\b(?!FE[-/ ]?\d)[A-Z]{1,6}(?:[-/][A-Z0-9]{1,6}){1,5}\b')
 REV = re.compile(r'\b(?:REV(?:ISION)?\.?\s*:?\s*([A-Z]?\d{1,2}|[A-Z]))\b|\b(R\d{1,2})\b')
 SCALE = re.compile(r'\b1\s*:\s*\d{1,4}\b')
 DATE = re.compile(r'\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b')
@@ -100,15 +101,22 @@ def title_block_lines(lines: list[TextLine]) -> list[TextLine]:
         if any(DRG_NO.search(t.text.upper()) and re.search(r'\d', t.text) for t in got) and \
                 any(TB_WORDS.search(t.text.upper()) or TITLE_WORDS.search(t.text.upper()) for t in got):
             return got
+        if labelled(got, 'title'):              # "Drawing Title : GROUND FLOOR BEAM DETAIL" with the number left blank
+            return got
     return []
 
 
-LABELS = {'drg_no': r'DRAWING\s*NO|DRG\.?\s*NO', 'revision': r'REVISION|REV\.?\s*NO', 'title': r'SHEET\s*TITLE'}
+LABELS = {'drg_no': r'DRAWING\s*NO|DRG\.?\s*NO', 'revision': r'REVISION|REV\.?\s*NO|\bREV(?=\s*[:.])',
+          'title': r'(?:SHEET|DRAWING)\s*TITLE'}
+VALUES = {'drg_no': lambda v: bool(DRG_NO.search(v) and re.search(r'\d', DRG_NO.search(v).group())),
+          'revision': lambda v: bool(re.fullmatch(r'[A-Z]?\d{1,2}|[A-Z]|R[O0]', v.replace(' ', ''))),
+          'title': lambda v: bool(TITLE_WORDS.search(v))}
 
 
 def labelled(lines: list[TextLine], key: str) -> str | None:
     """The value written by a label ("DRAWING NO: ND/41-06"), on the same line after it, else on the line just below
-    in the same column (Structnik's title block: a row of labels over a row of values)."""
+    in the same column (Structnik's title block: a row of labels over a row of values). A label whose value doesn't look
+    like one (the heading of an empty revision table) is passed over for the next."""
     rx = re.compile(rf'({LABELS[key]})\s*[:.\-—_]*\s*', re.I)
     for t in lines:
         m = rx.search(t.text)
@@ -116,10 +124,14 @@ def labelled(lines: list[TextLine], key: str) -> str | None:
             continue
         rest = t.text[m.end():].strip(' :-—_|')
         if rest and not re.match(r'(DRAWING|DRG|REVISION|SHEET|PROJECT|SCALE|DATE)\b', rest, re.I):
-            return rest
+            if VALUES[key](rest.upper()):
+                return rest
+            continue
         below = [b for b in lines if 0 < b.y0 - t.y0 <= 0.03 and abs(b.x0 - t.x0) <= 0.02 and b.text.strip(' _-')]
         if below:
-            return min(below, key=lambda b: (b.y0, abs(b.x0 - t.x0))).text.strip()
+            v = min(below, key=lambda b: (b.y0, abs(b.x0 - t.x0))).text.strip()
+            if VALUES[key](v.upper()):
+                return v
     return None
 
 

@@ -45,7 +45,7 @@ Product rules (non-negotiable):
   else the drawing number with the most parts (ND/41-06 over ND/41); dashes normalised. "TYPICAL FLOOR PLAN (1ST & 3RD)"
   → first floor, with a note to mark the third "same as" (`floor_keys`); a bare floor plan → beam layout, needs review.
   An OCR word under `MIN_CONF` on a line with clear words is read again alone (`ocr.reread`, psm 8): Tesseract 5.5.5
-  reads "3RD)" as "83RD)" at 16. `CLASSIFY_VERSION` 4. ND/41-06 and ND/41-05 read ND/41-06 / ND/41-05, R0, their titles, beam layout / staircase. Unclear type or floor → `needs_review` with a plain note; a `confirmed` sheet is never re-read.
+  reads "3RD)" as "83RD)" at 16. `CLASSIFY_VERSION` 5. ND/41-06 and ND/41-05 read ND/41-06 / ND/41-05, R0, their titles, beam layout / staircase. Unclear type or floor → `needs_review` with a plain note; a `confirmed` sheet is never re-read.
   Then `calibrate` (`calibrate.py`, layouts/slabs/columns/footings only): OCR the feet-inch dimension strings, measure
   each dimension line, and take the largest group agreeing within 2% (≥ 2 needed) as `pt_per_in`. Statuses: `ok`
   (matches the printed scale), `differs` (pilot layout: printed 1:100, measures 1:119 — printed to fit A3), `borrowed`
@@ -373,6 +373,38 @@ Staircases are in `NEEDS_SCALE` (so Add drawings shows "Scale is 1:N") and `OWN_
 a scale: ND/41-05 is 1:116 beside a 1:109 plan). The schedule job key carries a staircase's scale and setting one
 clears `schedule_version`, so the per-minute sweep reads the flights again; staircases left `not_needed` before this
 are scaled again by the sweep.
+
+## Third project: a private residence (local only; the repo is public, so the client is not named here)
+Main house (basement, ground, first), recreational, servant and guest blocks; structural Beams and Spans LLP. The
+client's drawings are not in the repo: tests use made-up details. No workbook yet, so nothing is pinned.
+Beam details (`app/pipeline/beam_section.py`, `SCHEDULE_VERSION` 7): one beam at a time, as a longitudinal section, sections
+1-1 (support) and 2-2 (mid-span) with numbered bar dots, and a box of bar sizes by number. Tried first on beam schedule
+sheets (fires only on its own wording: `BEAM B2` headings and "-4 LEGGED @" notes). Roles from where a number sits: both
+sections → through; support only → extra top, one group per end; mid only → bottom extra; between top and bottom →
+side face. A concealed beam has one section. Sizes are text or strokes (two curls = the inch mark and the reading
+direction; digits redrawn and read by Tesseract, a lone digit doubled); the depth is taken only when its parts add up to
+it. Dots check the numbering. `beam_specs.source` is `section`. "L/4" on the detail sets `extra_top_frac` as read from the
+drawing. Stirrups with more than two legs and side face bars have no place in the engine: `X-STIRRUP-LEGS`, `X-SIDE-BARS`.
+The same beam name on another floor or building is another beam (schedule repeats are per floor).
+Revisions: this consultant reuses numbers between blocks (ST-R-09), so a revision only supersedes within a building
+(`revisions.same_building`; unknown building → both kept, noted); changing a sheet's floor links again (`relink`).
+Rotated pages: pdfium's page size already includes the rotation; `pdf.unrotated_size` is for raw text/vector coordinates
+and for the page fingerprint (kept as it was). Sheets ingested before this have width and height swapped.
+Scale: no printed scale, each block fitted to A3 on its own; dimensions are PDF text (`calibrate.measure_text`, tried before OCR,
+`CALIBRATE_VERSION` 2): first floor 1:175 (15 of 16 dimensions), ground 1:183 (94 of 95). A scale is borrowed only within a
+building and only when one is printed. Set by hand, for a person to confirm: servant 1:52 (its one dimension), recreational
+1:74 (from the grid sheet).
+Beam layouts (`layout.read_upright`, `LAYOUT_VERSION` 9; used when ≥ 5 names and none is turned): every label is upright, also
+beside vertical beams, and names a beam **type**, so a name repeats on many members (kept decisions match by place). Labels
+from the text layer, else each short word drawn as strokes OCR'd alone (`ocr_upright`). `orient` gives a label the nearest
+pair of lines either way, of the width in the floor's beam details (`stages.detail_widths`, in the layout key) or most seen
+beside that name; `sloping_strips` are beams at an angle; `solid_columns` are fills of column size. Details say nothing
+about overhangs, so they don't settle cantilevers. Read (checked on overlays): first floor 157 beams / 68 columns, ground
+147 / 66, recreational 34 / 24, servant 21 / 12.
+3D: `GET /api/projects/{pid}/model/{sheet_id}` and a building-and-floor picker (`model.choices`); ghost floors are the
+building's own; sizes from that floor's details. Layout-vs-schedule checks compare floor by floor (`checks.each_floor`; codes
+get a floor suffix only when several floors are read).
+Title block: "Drawing Title :", "Rev :" labels; FE-500 is a steel grade, not a drawing number (`CLASSIFY_VERSION` 5).
 
 ## Status and next steps
 1. Deploy on DigitalOcean App Platform from `.do/app.yaml` (region blr, Dockerfile, managed Postgres `takeoff-db`,

@@ -24,13 +24,14 @@ Run after the layout, schedule and vision stages, after a change in Review or Va
 """
 from __future__ import annotations
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import wraps
 from typing import Callable
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..db.models import Assumption, BeamSpec, Issue, Member, Project, Sheet
+from ..db.models import Assumption, BeamSpec, Floor, Issue, Member, Project, Sheet
 from .revisions import live
 
 
@@ -80,6 +81,28 @@ def plausible_label(m: Member, s: BeamSpec) -> bool:
     return not (m.b_in and abs(b - m.b_in) >= 1 and abs(float(s.b_in) - m.b_in) < 1)
 
 
+def each_floor(rule: Callable[[Ctx], dict]) -> Callable[[Ctx], dict]:
+    """Compare a floor's layout with that floor's schedule: B1 on another floor or block is another beam. Readings with
+    no floor count for every floor. A project read on one floor gives the same codes and titles as ever."""
+    @wraps(rule)
+    def run_rule(ctx: Ctx) -> dict:
+        fid = lambda x: getattr(x, 'floor_id', None)                                       # noqa: E731
+        floors = {fid(x) for x in [*ctx.members, *ctx.specs]} - {None}
+        if len(floors) < 2:
+            return rule(ctx)
+        out = {}
+        for f in floors:
+            part = replace(ctx, members=[m for m in ctx.members if fid(m) in (f, None)],
+                           specs=[s for s in ctx.specs if fid(s) in (f, None)])
+            if part.members and part.specs:
+                fl = ctx.db.get(Floor, f)
+                for code, d in rule(part).items():
+                    out[f'{code}-{f.hex[:6]}'] = {**d, 'title': f'{d["title"]} ({fl.name}, {fl.building.name})'}
+        return out
+    return run_rule
+
+
+@each_floor
 def check_size(ctx: Ctx) -> dict:
     """Cantilever parts are skipped (the label is the main beam's), and so are beams with two depths (compared in
     Review)."""
@@ -99,6 +122,7 @@ def check_size(ctx: Ctx) -> dict:
     return out
 
 
+@each_floor
 def check_no_schedule(ctx: Ctx) -> dict:
     by_m, by_s = by_name(ctx)
     no_sched = sorted((n for n in by_m if '-cant' not in n and n not in by_s), key=natural)
@@ -112,6 +136,7 @@ def check_no_schedule(ctx: Ctx) -> dict:
         ask='Check the schedule sheets for these beams, or confirm they are not beams.')}
 
 
+@each_floor
 def check_not_on_layout(ctx: Ctx) -> dict:
     by_m, by_s = by_name(ctx)
     no_layout = sorted((n for n in by_s if n not in by_m), key=natural)
@@ -125,6 +150,7 @@ def check_not_on_layout(ctx: Ctx) -> dict:
         ask='Find these on the layout (Review → add a missed beam), or confirm they are not on this floor.')}
 
 
+@each_floor
 def check_cantilever(ctx: Ctx) -> dict:
     """The schedule says which beams have cantilever parts; a layout cantilever without one is doubtful."""
     by_m, by_s = by_name(ctx)
@@ -133,7 +159,7 @@ def check_cantilever(ctx: Ctx) -> dict:
         if '-cant' not in n:
             continue
         base = n.split('-')[0]
-        if base in by_s and not any(s.startswith(base + '-cant') for s in by_s) and m.status == 'auto':
+        if base in by_s and getattr(by_s[base], 'source', None) != 'section' and not any(s.startswith(base + '-cant') for s in by_s) and m.status == 'auto':
             m.confidence = min(m.confidence, 0.2)
             note = 'The schedule shows no cantilever part for this beam.'
             if note not in (m.note or ''):
@@ -152,6 +178,7 @@ def check_cantilever(ctx: Ctx) -> dict:
 NUMBER = re.compile(r'^H?B(\d{1,3})[A-Z]?$')         # HB29 (hidden beam) takes number 29 in the same sequence
 
 
+@each_floor
 def check_numbering(ctx: Ctx) -> dict:
     """Beam numbers missing from the sequence B1…Bn, over the layout and the schedule together. Only reported when
     the gaps are few: many gaps mean the drawings are not all read yet, not that numbers were skipped."""
@@ -186,6 +213,44 @@ def check_repeat(ctx: Ctx) -> dict:
             detail=f'Already drawn on another schedule sheet: {listing(names, 20)}. Counted once.',
             affects='Steel quantity', assumption='Each beam counted once',
             ask='Confirm these are repeats, not separate beams with the same names.')
+    return out
+
+
+def _tokens(ctx: Ctx, key: str) -> list[tuple[str, str, str]]:
+    """What the beam details say under `key`: (beam, how to call it, value). A name used on several floors carries
+    its floor and building ("B1 (Ground floor, Servant block)")."""
+    got = [(s, t[len(key) + 2:]) for s in ctx.specs for t in s.tokens or []
+           if isinstance(t, str) and t.startswith(key + ': ')]
+    floors: dict = {}
+    for s in ctx.specs:
+        floors.setdefault(s.name, set()).add(s.floor_id)
+    out = []
+    for s, v in sorted(got, key=lambda g: natural(g[0].name)):
+        fl = ctx.db.get(Floor, s.floor_id) if s.floor_id and len(floors[s.name]) > 1 else None
+        out.append((s.name, f'{s.name} ({fl.name}, {fl.building.name})' if fl else s.name, v))
+    return out
+
+
+def check_not_counted(ctx: Ctx) -> dict:
+    """Steel the beam details draw that the calculation has no place for yet: said, not left out quietly."""
+    out = {}
+    legs = [t for t in _tokens(ctx, 'stirrup legs') if t[2] != '2']
+    if legs:
+        out['X-STIRRUP-LEGS'] = dict(
+            severity='high', kind='Not counted yet', beams=sorted({n for n, _, _ in legs}, key=natural),
+            title=f'{len(legs)} beam{"s" if len(legs) != 1 else ""} with more than two stirrup legs',
+            detail='The beam details show ' + ', '.join(f'{w} {v}-legged' for _, w, v in legs)
+                   + '. The calculation counts one two-legged stirrup at each spacing.',
+            affects='Steel quantity (too low)', assumption='Two legs counted',
+            ask='Confirm how the inner stirrup is shaped (which bars it goes round).')
+    side = _tokens(ctx, 'side face bars')
+    if side:
+        out['X-SIDE-BARS'] = dict(
+            severity='medium', kind='Not counted yet', beams=sorted({n for n, _, _ in side}, key=natural),
+            title=f'Side face bars on {", ".join(w for _, w, _ in side)} are not counted',
+            detail='Drawn on the sections: ' + ', '.join(f'{w} {v}' for _, w, v in side) + '.',
+            affects='Steel quantity (too low)', assumption='Not counted',
+            ask='Confirm the side face bars run the full span, and their anchorage.')
     return out
 
 
@@ -326,6 +391,7 @@ RULES: tuple[Rule, ...] = (
     Rule('check_cantilever', 'drawings', check_cantilever),
     Rule('check_numbering', 'drawings', check_numbering),
     Rule('check_repeat', 'schedule', check_repeat),
+    Rule('check_not_counted', 'schedule', check_not_counted),
     Rule('check_slab_thickness', 'slab', check_slab_thickness),
     Rule('check_slab_waiting', 'slab', check_slab_waiting),
     Rule('check_stair_waiting', 'stairs', check_stair_waiting),

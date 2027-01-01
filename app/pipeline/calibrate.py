@@ -97,6 +97,53 @@ def measure(gray: np.ndarray, dpi: int, words: list[Word]) -> Measured | None:
     return Measured(pt_per_in, len(best), len(samples), [s[3] for s in longest])
 
 
+# 10'-6", not 18'' (inches as two quotes)
+TEXT_DIM = re.compile(r"^(\d{1,3})['’](?!['’])(?:\s*-\s*(\d{1,2}))?")
+
+
+def measure_text(lines, vec) -> Measured | None:
+    """The same check where dimensions are real text in the PDF (Beams and Spans): each string breaks its dimension line,
+    so the line is the two collinear pieces that start beside it. Fractions are separate text ("10'-10" + "1" + "2");
+    leaving the half inch out is inside the tolerance on all but short ones. Upright and turned strings both count.
+    `lines` are the page's text lines (fractions of the page), `vec` its vectors (points)."""
+    W, H = vec.width, vec.height
+    flat: dict[bool, list[tuple[float, float, float]]] = {False: [], True: []}        # vertical? → (at, from, to)
+    for p in vec.paths:
+        if p.filled:
+            continue
+        for (_, x0, y0), (op, x1, y1) in zip(p.points, p.points[1:]):
+            if op == 2:                                                    # a move, not a line
+                continue
+            if abs(y1 - y0) < 0.1 and abs(x1 - x0) > 1:
+                flat[False].append((y0, min(x0, x1), max(x0, x1)))
+            elif abs(x1 - x0) < 0.1 and abs(y1 - y0) > 1:
+                flat[True].append((x0, min(y0, y1), max(y0, y1)))
+    samples = []
+    for t in lines:
+        m = TEXT_DIM.match(t.text.strip())
+        if not m or int(m.group(2) or 0) >= 12:
+            continue
+        inches = int(m.group(1)) * 12 + int(m.group(2) or 0)
+        x0, y0, x1, y1 = t.x0 * W, t.y0 * H, t.x1 * W, t.y1 * H
+        vertical = y1 - y0 > x1 - x0
+        a0, a1, c0, c1 = (y0, y1, x0, x1) if vertical else (x0, x1, y0, y1)
+        size = c1 - c0
+        if inches < 24 or size <= 0:
+            continue
+        near = [s for s in flat[vertical] if c0 - 0.3 * size <= s[0] <= c1 + 0.3 * size]
+        before = [s for s in near if -size < a0 - s[2] < 2.5 * size]                   # room for a fraction
+        after = [s for s in near if -size < s[1] - a1 < 2.5 * size]
+        pairs = [(b[2] - b[1] + c[2] - c[1], b, c) for b in before for c in after if abs(b[0] - c[0]) < 0.1]
+        if pairs:
+            _, b, c = min(pairs, key=lambda q: (abs((q[1][2] - q[1][1]) - (q[2][2] - q[2][1])), q[0]))   # text is centred
+            samples.append(((c[2] - b[1]) / inches, c[2] - b[1], inches, t.text.strip()))
+    best = max(([s for s in samples if abs(s[0] / v - 1) <= TOLERANCE] for v, *_ in samples), key=len, default=[])
+    if len(best) < MIN_AGREE:
+        return Measured(0, len(best), len(samples), []) if samples else None
+    return Measured(sum(s[1] for s in best) / sum(s[2] for s in best), len(best), len(samples),
+                    [s[3] for s in sorted(best, key=lambda s: -s[1])[:3]])
+
+
 def printed_pt_per_in(scale_text: str | None) -> float | None:
     """'1:100' → 0.72 pt per real inch (72 pt per paper inch ÷ 100)."""
     m = re.fullmatch(r'1:(\d{1,4})', scale_text or '')

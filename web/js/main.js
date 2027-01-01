@@ -517,16 +517,23 @@ const M3LEG = {
   steel: LEG.steel, site: LEG.site, issues: LEG.issues,
 };
 async function model(target) {
+  const want = store.get(`m3sheet:${PID}`, null), first = S.project.model;
+  if (!S.calc && want && first?.choices?.some(c => c.sheet_id === want) && first.sheet_id !== want) {
+    try { S.project.model = { ...await api(`/api/projects/${PID}/model/${want}`) }; } catch { store.set(`m3sheet:${PID}`, null); }
+    if (S.view !== 'model') return;
+  }
   const md = S.project.model;
   if (!md) { main.innerHTML = header('3D model', 'No framing model for this project yet.'); return; }
   const noCalc = !S.calc;                       // read from uploads, not calculated yet: element colours only
   const modes = noCalc ? { type: M3MODES.type } : M3MODES;
   const mode = noCalc ? 'type' : store.get('m3mode', 'type');
   const measured = md.floors?.find(f => f.measured)?.name;
-  const nBeams = new Set(md.beams.map(b => b.name.split('-')[0])).size;
+  const nTypes = new Set(md.beams.map(b => b.name.split('-')[0])).size, nSpans = md.beams.filter(b => !b.cant).length;
+  const typed = noCalc && nSpans > 2 * nTypes, nBeams = typed ? nSpans : nTypes;      // typed: B1 names a kind of beam, drawn many times
+  const noDepth = md.beams.filter(b => b.depth_known === false).length;
   const ghosts = store.get('m3ghost', true), showSlab = store.get('m3slab', true);
   main.innerHTML = header('3D model', `${measured ? `${esc(measured)} slab` : 'Slab'} and beams in 3D, from ${esc(md.source)}. Drag to turn, scroll or pinch to zoom, right-drag or two fingers to move. Double-click to zoom to a member.`,
-    `<input class="f" id="m3q" placeholder="Go to beam, e.g. B47" aria-label="Go to beam" style="width:170px">`) + `
+    `${noCalc && md.choices?.length > 1 ? `<select class="f" id="m3sheet" aria-label="Building and floor">${md.choices.map(c => `<option value="${c.sheet_id}"${c.sheet_id === md.sheet_id ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select>` : ''}<input class="f" id="m3q" placeholder="Go to beam, e.g. ${typed ? 'B4' : 'B47'}" aria-label="Go to beam" style="width:170px">`) + `
   <div class="row">
     <div class="seg" id="m3modes">${Object.entries(modes).map(([k, v]) => `<button data-m="${k}" class="${k === mode ? 'on' : ''}">${v}</button>`).join('')}</div>
     <div class="seg"><button data-v="home">3D</button><button data-v="top">Top</button><button data-v="below">From below</button></div>
@@ -541,16 +548,17 @@ async function model(target) {
     </div>
     <aside class="panel m3side" id="m3pick"><div class="pad stack small">
       <p class="muted">Click a beam, the slab or a column to see how its quantities were worked out.</p>
-      ${noCalc ? `<div class="row"><span class="sp">Beams read from the layout</span><b class="mono">${nBeams}</b></div>
+      ${noCalc ? `<div class="row"><span class="sp">Beams read from the layout</span><b class="mono">${nBeams}${typed ? ` of ${nTypes} types` : ''}</b></div>
       <div class="row"><span class="sp">Columns</span><b class="mono">${md.columns.length}</b></div>
       ${md.slab.footprint_sqft ? `<div class="row"><span class="sp">Floor plate</span><b class="mono">${fx(md.slab.footprint_sqft)} sq ft</b></div>` : ''}
       ${md.unplaced.length ? `<p class="muted">Labels read with no beam found: ${md.unplaced.map(esc).join(', ')}. Fix them in <a href="${P}review">Review</a>.</p>` : ''}
-      <p class="muted">Sizes are from the drawing labels. Nothing is calculated yet; the slab is shown ${5}″ thick for the picture only.</p>`
+      <p class="muted">Sizes are from the drawing labels and beam details.${noDepth ? ` ${noDepth} beams and overhangs have no depth read yet: they are drawn 18″ deep for the picture only.` : ''} Nothing is calculated yet; the slab is shown ${5}″ thick for the picture only.</p>`
       : `<div class="row"><span class="sp">Beams placed in 3D</span><b class="mono">${nBeams} of ${S.members.length}</b></div>
       ${md.unplaced.length ? `<p class="muted">Not placed (label not matched on the layout): ${md.unplaced.map(n => `<a href="${P}beam/${n.split('-')[0]}">${n}</a>`).join(', ')}. Their steel is still counted.</p>` : ''}`}
-      <p class="muted">${md.floors ? `Floor-to-floor height ${fx(md.floor_h, 2)} m from the project's floor levels.` : 'Floor-to-floor height is taken as 3.0 m for the picture.'} Only ${esc(measured || 'the second floor')} is measured; the other floors repeat its outline faintly for context.</p>
+      <p class="muted">${md.floors && md.floor_h_known !== false ? `Floor-to-floor height ${fx(md.floor_h, 2)} m from the project's floor levels.` : 'Floor-to-floor height is taken as 3.0 m for the picture.'} Only ${esc(measured || 'the second floor')} is measured; the other floors repeat its outline faintly for context.</p>
     </div></aside>
   </div>`;
+  $('#m3sheet')?.addEventListener('change', e => { store.set(`m3sheet:${PID}`, e.target.value); S.m3d?.destroy?.(); S.m3d = null; history.replaceState(null, '', `${P}model`); model(); });
   const { Model3D } = await import('./model3d.js');
   if (S.view !== 'model') return;
   const m3 = S.m3d = new Model3D($('#m3'), {
@@ -1116,6 +1124,7 @@ function scaleBlock(s, canEdit) {
 }
 
 /* Members read off a beam layout, drawn over the sheet: beams by confidence, columns, and labels with no beam. */
+const readBy = src => ({ ocr: 'OCR reading', 'ocr-table': 'OCR reading of the table', section: 'read from the sections', person: 'entered by a person' }[src] || 'OCR and vision model');
 const confColor = c => c >= 0.7 ? '#15803D' : c >= 0.4 ? '#EA580C' : '#B42318';
 async function showMembers(vw, s) {
   let ms;
@@ -1179,7 +1188,7 @@ async function showSpecs(vw, s) {
     const b = byId[h.id]; vw.select(h.id);
     const bars = [...b.bars].sort((p, q) => ROLE_ORDER.indexOf(p.role) - ROLE_ORDER.indexOf(q.role));
     $('#memberInfo').innerHTML = `<b>${esc(b.name)}</b> ${fx(b.b_in)}″ × ${fx(b.D_in)}″${b.kind === 'C' ? ' · cantilever' : ''}${b.duplicate ? ' · <span class="muted">repeat of another sheet, counted once</span>' : ''}
-      · <span style="color:${col(b)}">${b.source === 'ocr' ? `reading ${fx(b.confidence * 100)}% complete (OCR only)` : `confidence ${fx(b.confidence * 100)}% (OCR and vision model)`}</span>
+      · <span style="color:${col(b)}">${b.source === 'ocr' ? `reading ${fx(b.confidence * 100)}% complete (OCR only)` : `confidence ${fx(b.confidence * 100)}% (${readBy(b.source)})`}</span>
       <div class="tw"><table class="small"><tbody>${bars.map(x => `<tr><td>${esc(x.role)}</td><td class="mono">${x.nos} × ${x.dia}φ${x.extra_top_in ? ` · ${ftIn(x.extra_top_in)}` : ''}${x.support ? ` · ${SUPPORT[x.support]}` : ''}</td></tr>`).join('') || '<tr><td class="muted">No bars read</td></tr>'}
         <tr><td>Stirrups</td><td class="mono">${b.stirrup.dia ? `${b.stirrup.dia}φ` : '?φ'} @ ${b.stirrup.end_in ?? '?'}″ ends, ${b.stirrup.mid_in ?? '?'}″ middle</td></tr></tbody></table></div>
       ${b.notes ? `<div class="note warn">${esc(b.notes)}</div>` : ''}${specCompare(b)}<div class="muted">OCR read: ${b.tokens.map(esc).join(' · ') || '—'}</div>`;
@@ -1263,7 +1272,7 @@ function rvShowSpec(m, form) {
   const dis = RV.canEdit ? '' : 'disabled', st = m.stirrup || {};
   form.innerHTML = `
     <div class="row between"><h2>${esc(m.name)} <span class="muted small">schedule${m.kind === 'C' ? ' · cantilever' : ''}</span></h2><span class="small muted">${RV.i + 1} of ${RV.q.items.length} to check</span></div>
-    <div class="small">${esc(m.sheet.drg_no || '')} · <span style="color:${confColor(m.confidence)}">${m.source === 'ocr' ? 'OCR reading' : 'OCR and vision model'} · confidence ${fx(m.confidence * 100)}%</span></div>
+    <div class="small">${esc(m.sheet.drg_no || '')} · <span style="color:${confColor(m.confidence)}">${readBy(m.source)} · confidence ${fx(m.confidence * 100)}%</span></div>
     ${m.notes ? `<div class="note warn small">${esc(m.notes)}</div>` : ''}
     ${specCompare(m)}
     <form id="rvSpec" class="stack small">

@@ -253,6 +253,7 @@ def add_spec(p: Editor, sheet_id: str, req: SpecNew, user: CurrentUser, db: Db, 
     if s.sheet_type != 'beam_schedule':
         raise HTTPException(422, 'That sheet is not a beam schedule.')
     if db.scalar(select(BeamSpec.id).where(BeamSpec.project_id == p.id, BeamSpec.name == req.name, BeamSpec.sheet_id.in_(live()),
+                                           BeamSpec.floor_id.is_not_distinct_from(s.floor_id),
                                            BeamSpec.status != 'rejected', BeamSpec.duplicate_of.is_(None))):
         raise HTTPException(409, f'{req.name} already has a schedule reading; edit that one.')
     b = BeamSpec(project_id=p.id, sheet_id=s.id, floor_id=s.floor_id, name=req.name,

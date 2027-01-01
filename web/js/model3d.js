@@ -6,6 +6,8 @@ const IN = 0.0254;
 
 const DISPLAY_SLAB_IN = 5;            // slab thickness for the picture only, before assumptions exist
 
+const sizeOf = b => ({ b_in: b.b_in || 9, D_in: b.D_in, base: b.name.split('-')[0] });
+
 export class Model3D {
   constructor(el, { model, calc, floorH = 3.0, level = 2, levels = 4, onPick, onHover }) {
     this.el = el; this.model = model; this.calc = calc; this.onPick = onPick; this.onHover = onHover;
@@ -39,7 +41,7 @@ export class Model3D {
     // shown at a display thickness; the side panel says so.
     const t = (a ? a.slab_t_in : DISPLAY_SLAB_IN) * IN;
     const byName = this.calc ? Object.fromEntries(this.calc.beams.map(b => [b.name, b]))
-      : Object.fromEntries(m.beams.map(b => [b.name, { b_in: b.b_in || 9, D_in: b.D_in, base: b.name.split('-')[0] }]));
+      : Object.fromEntries(m.beams.map(b => [b.name, sizeOf(b)]));
     const [W, Dd] = m.size; this.center = new THREE.Vector3(W / 2, Y0, Dd / 2); this.extent = Math.max(W, Dd);
 
     // measured slab
@@ -57,13 +59,15 @@ export class Model3D {
     // beams
     this.beamMeshes = {};
     for (const bm of m.beams) {
-      const c = byName[bm.name]; if (!c) continue;
+      const c = this.calc ? byName[bm.name] : sizeOf(bm); if (!c) continue;   // a name can be a type: many beams, one size each
       const b = c.b_in * IN, D = c.D_in * IN;
       const dx = bm.p2[0] - bm.p1[0], dz = bm.p2[1] - bm.p1[1], len = Math.hypot(dx, dz);
-      const g = new THREE.BoxGeometry(bm.vertical ? b : len, D - t, bm.vertical ? len : b);
+      const sloping = Math.min(Math.abs(dx), Math.abs(dz)) > 0.05 * len, along = sloping || !bm.vertical;
+      const g = new THREE.BoxGeometry(along ? len : b, D - t, along ? b : len);
       const mat = new THREE.MeshStandardMaterial({ color: this.tok('--b-top'), roughness: 0.7 });
       const mesh = new THREE.Mesh(g, mat);
       mesh.position.set((bm.p1[0] + bm.p2[0]) / 2, Y0 - t - (D - t) / 2, (bm.p1[1] + bm.p2[1]) / 2);
+      if (sloping) mesh.rotation.y = -Math.atan2(dz, dx);
       mesh.userData = { kind: 'beam', id: c.base, part: bm.name, cant: bm.cant };
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }));
       mesh.add(edges);

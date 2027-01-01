@@ -16,6 +16,7 @@ import math
 import re
 import statistics
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 import pypdfium2.raw as R
@@ -188,6 +189,180 @@ def read_labels(path: str, page_no: int, vec: g.Vectors, edge_width: float) -> l
             img, dpi = render_gray(path, page_no, dpi)
         found += ocr_labels(img, dpi)
     return settle_names(merge_labels(found))
+
+
+def upright_labels(path: str, page_no: int, vec: g.Vectors) -> list[Label]:
+    """Labels on a plan that writes every beam's name upright, also beside beams running up the sheet (Beams and Spans):
+    from the PDF's text, else OCR of the strokes up to a larger letter size. Empty when the names are written along
+    their beams (any turned label), which `read_labels` reads."""
+    from .pdf import text_lines
+    W, H = vec.width, vec.height
+    found = []
+    for t in text_lines(path, page_no):
+        m = LABEL.fullmatch(t.text.upper().replace(' ', ''))
+        if m and (t.y1 - t.y0) > (t.x1 - t.x0) * 1.5:
+            return []
+        if m:
+            box = (t.x0 * W, t.y0 * H, t.x1 * W, t.y1 * H)
+            b, d = (int(m.group(2)), int(m.group(3))) if m.group(2) else (None, None)
+            found.append(Label(m.group(1), False, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, box, b, d, reads=3))
+    return found if len(found) >= MIN_UPRIGHT else []
+
+
+MIN_UPRIGHT = 5                # fewer names than this don't show how the plan writes them
+WIDE_BEAM_IN = (4.5, 25.0)     # beams up to 24" wide (third project, B1)
+LARGE_LETTER_PT = 20
+
+
+def glyph_groups(vec: g.Vectors, pen: float) -> list[tuple]:
+    """Boxes (pt) round short words drawn as strokes in one pen: letter-sized paths side by side on one line."""
+    boxes = []
+    for p in vec.paths:
+        if p.filled or abs(p.width - pen) > 0.005 or len(p.points) < 2:
+            continue
+        xs, ys = [x for _, x, _ in p.points], [y for _, _, y in p.points]
+        if 2 < max(max(xs) - min(xs), max(ys) - min(ys)) <= LARGE_LETTER_PT:
+            boxes.append([min(xs), min(ys), max(xs), max(ys)])
+    boxes.sort()
+    groups: list[list] = []
+    for b in boxes:
+        h = b[3] - b[1]
+        k = [q for q in groups if b[0] <= q[2] + 0.6 * max(h, q[3] - q[1]) and b[1] < q[3] and q[1] < b[3]
+             and min(h, q[3] - q[1]) > 0.5 * max(h, q[3] - q[1])] if h > 2 else []
+        if not k:
+            groups.append(b[:])
+            continue
+        for q in k[1:]:
+            groups.remove(q)
+            k[0][:] = [min(k[0][0], q[0]), min(k[0][1], q[1]), max(k[0][2], q[2]), max(k[0][3], q[3])]
+        k[0][:] = [min(k[0][0], b[0]), min(k[0][1], b[1]), max(k[0][2], b[2]), max(k[0][3], b[3])]
+    return [tuple(q) for q in groups if 1.0 <= (q[2] - q[0]) / max(q[3] - q[1], 1) <= 4 and q[3] - q[1] > 4]
+
+
+def ocr_upright(path: str, page_no: int, vec: g.Vectors) -> list[Label]:
+    """`upright_labels` for lettering drawn as strokes, in the two commonest pens; only when `read_labels` found few.
+    Names stand alone on such a plan and Tesseract skips many on a whole page, so each short word is read by itself,
+    three ways."""
+    from PIL import ImageFilter, ImageOps
+    pens = sorted(((n, w) for w, n in vec.widths().items() if w > 0), reverse=True)[:2]
+    found: list[Label] = []
+    dpi, k = 300, 300 / 72
+    for _, w in pens:
+        groups = glyph_groups(vec, w)
+        if not groups or len(groups) > MAX_GROUPS:
+            continue
+        img = render_only(path, page_no, w, dpi, LARGE_LETTER_PT)
+
+        def read(job):
+            box, thick = job
+            im = img.crop([int(v * k) + d for v, d in zip(box, (-3, -3, 4, 4))])
+            im = ImageOps.expand(im.filter(ImageFilter.MinFilter(thick)) if thick > 1 else im, 25, 255)
+            text = pytesseract.image_to_string(im, config='--psm 8').upper().replace(' ', '').strip(" \n.,-'|")
+            if re.fullmatch(r'(H?B|CB)[A-Z]{1,2}', text):      # a stroke 1 reads as I, a 3 as S: ask for digits
+                text = pytesseract.image_to_string(im, config='--psm 8 -c tessedit_char_whitelist=HCB0123456789').strip()
+            m = LABEL.fullmatch(text)
+            return m and Label(m.group(1), False, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, box)
+        with ThreadPoolExecutor(6) as pool:                    # each reading is its own tesseract process
+            found += filter(None, pool.map(read, [(box, t) for box in groups for t in (1, 3, 5)]))
+    found = settle_names(merge_labels(found))
+    return found if sum(lb.reads > 1 for lb in found) >= MIN_UPRIGHT else []
+
+
+MAX_GROUPS = 250               # more short words than this is not a plan's beam names (and would take minutes)
+
+
+def beside(lb: Label, lines: list[tuple], near: float) -> list[tuple[float, int]]:
+    """Beams a label may name, nearest first: (gap from the lettering to the beam's near edge, index). `lines` are
+    (x0, y0, x1, y1, width) centrelines at any angle; the label must sit alongside, not past an end."""
+    out = []
+    hw, hh = (lb.box[2] - lb.box[0]) / 2, (lb.box[3] - lb.box[1]) / 2
+    for i, (x0, y0, x1, y1, w) in enumerate(lines):
+        n = math.dist((x0, y0), (x1, y1))
+        ux, uy = (x1 - x0) / n, (y1 - y0) / n
+        along = ux * (lb.x - x0) + uy * (lb.y - y0)
+        if not -2 <= along <= n + 2:
+            continue
+        off = abs(ux * (lb.y - y0) - uy * (lb.x - x0))
+        gap = off - w / 2 - (abs(uy) * hw + abs(ux) * hh)
+        if gap <= near:
+            out.append((max(gap, 0) + 0.15 * off, i))
+    return sorted(out)
+
+
+OPENING_IN = 66                # a door or window in the wall under a beam hides its edges for up to this much
+SECOND_PEN_IN = 3              # lines in another pen than most beams must sit this much closer to the label
+
+
+def plan_strips(vec: g.Vectors, pen: float, cols: list[g.Rect], pt_per_in: float) -> list[tuple[g.Strip, float]]:
+    """Every pair of lines at a beam's width on a plan with upright labels, with a handicap (pt): the commonest pen first,
+    then any pen together (some beams are drawn in the walls' pen). Only inside the area the columns span, so not the
+    sheet's frame, and at least 2 ft long, so not lettering. Pieces on one line are joined across an opening."""
+    lo, hi = (w * pt_per_in for w in WIDE_BEAM_IN)
+    pad = 180 * pt_per_in
+    x0, x1 = min(c.x0 for c in cols) - pad, max(c.x1 for c in cols) + pad
+    y0, y1 = min(c.y0 for c in cols) - pad, max(c.y1 for c in cols) + pad
+
+    def found(pens):
+        H, V = [], []
+        for w in pens:
+            h, v = vec.axis_lines(w)
+            H += [s for s in h if y0 <= s[0] <= y1 and s[1] < x1 and s[2] > x0 and s[2] - s[1] < 1.02 * (x1 - x0)]
+            V += [s for s in v if x0 <= s[0] <= x1 and s[1] < y1 and s[2] > y0 and s[2] - s[1] < 1.02 * (y1 - y0)]
+        ss = g.strips(H, False, lo, hi, 16 * pt_per_in) + g.strips(V, True, lo, hi, 16 * pt_per_in)
+        out: list[g.Strip] = []
+        for s in sorted(ss, key=lambda s: (s.vertical, s.a)):
+            k = next((k for k in reversed(out) if k.vertical == s.vertical and abs(k.c - s.c) < 0.6
+                      and abs(k.width_pt - s.width_pt) < 0.6 and s.a - k.b <= OPENING_IN * pt_per_in), None)
+            if k:
+                k.b = max(k.b, s.b)
+            else:
+                out.append(s)
+        return [s for s in out if s.b - s.a >= 24 * pt_per_in]
+    first = found([pen])
+    more = [s for s in found([w for w in vec.widths() if w > 0])
+            if not any(k.vertical == s.vertical and abs(k.c - s.c) < 1 and abs(k.width_pt - s.width_pt) < 1
+                       and s.a >= k.a - 3 and s.b <= k.b + 3 for k in first)]
+    return [(s, 0.0) for s in first] + [(s, SECOND_PEN_IN * pt_per_in) for s in more]
+
+
+def orient(labels: list[Label], pairs: list[tuple[g.Strip, float]], sloping: list[tuple], pt_per_in: float,
+           widths: dict[str, float] | None = None) -> tuple[list[g.Strip], list[tuple[Label, tuple]]]:
+    """Say which way each upright label's beam runs, and return the strips that carry a name plus the labels of sloping
+    beams. Beam lines pair up in more than one way (a beam with the wall under it), so each name keeps to one width: the
+    one in its bar details (`widths`), else the one found beside most of its labels."""
+    strips = [s for s, _ in pairs]
+    lines = [((s.c, s.a, s.c, s.b) if s.vertical else (s.a, s.c, s.b, s.c)) + (s.width_pt,) for s in strips] + sloping
+    inch = lambda i: lines[i][4] / pt_per_in                                                     # noqa: E731
+    near = {id(lb): sorted((d + (pairs[i][1] if i < len(pairs) else 0), i)
+                           for d, i in beside(lb, lines, NEAR_PT_IN * pt_per_in)) for lb in labels}
+    votes: dict[str, dict[int, float]] = defaultdict(lambda: defaultdict(float))
+    for lb in labels:
+        for w in {round(inch(i)) for _, i in near[id(lb)]}:
+            g0 = min(d for d, i in near[id(lb)] if round(inch(i)) == w)
+            votes[lb.name][w] += 1 / (1 + g0 / (6 * pt_per_in))
+    use: set[int] = set()
+    slopes = []
+    for lb in labels:
+        want = (widths or {}).get(lb.name) or max(votes[lb.name], key=votes[lb.name].get, default=None)
+        got = [(d, i) for d, i in near[id(lb)] if want and abs(inch(i) - want) <= 1.5]
+        if not got:
+            if near[id(lb)]:
+                lb.doubt = f'No {want:g}" wide beam found beside this label; the nearest lines are used.'
+            got = near[id(lb)]
+        if not got:
+            continue
+        i = got[0][1]
+        if i < len(strips):
+            s = strips[i]
+            lb.vertical = s.vertical
+            if s.vertical:                      # the matching below goes by distance to the centreline: put it there
+                lb.x = s.c
+            else:
+                lb.y = s.c
+            use.add(i)
+        else:
+            slopes.append((lb, lines[i]))
+    return [s for i, s in enumerate(strips) if i in use], slopes
 
 
 # ---------- members ----------
@@ -491,16 +666,22 @@ def join_overhangs(lay: Layout, cants: dict[str, bool], strips: list[g.Strip], c
     return joined
 
 
-def read_layout(path: str, page_no: int, pt_per_in: float, cants: dict[str, bool] | None = None) -> Layout:
+def read_layout(path: str, page_no: int, pt_per_in: float, cants: dict[str, bool] | None = None,
+                widths: dict[str, float] | None = None) -> Layout:
     """Beams, columns, spans and the floor plate off a beam layout. `cants` (beam → has a cantilever part), from the
-    floor's schedule when it has been read, settles which overhangs are cantilevers."""
+    floor's schedule when it has been read, settles which overhangs are cantilevers; `widths` (beam → inches), from the
+    same, tells beams from other pairs of lines on plans with upright labels."""
     from .dimensions import assign, read_dims
     vec = g.read_vectors(path, page_no)
+    if (labels := upright_labels(path, page_no, vec)):
+        return read_upright(vec, labels, pt_per_in, cants, widths)
     edges = g.beam_edges(vec, pt_per_in)
     if edges is None:
         return Layout()
     cols = g.columns(vec, pt_per_in, edges.width)
     labels = read_labels(path, page_no, vec, edges.width)
+    if len(labels) < MIN_UPRIGHT and (upright := ocr_upright(path, page_no, vec)):
+        return read_upright(vec, upright, pt_per_in, cants, widths)
     lay = match(labels, edges.strips, cols, pt_per_in)
     add_cantilevers(lay, edges.strips, cols, labels, pt_per_in)
     if cants:
@@ -518,6 +699,47 @@ def read_layout(path: str, page_no: int, pt_per_in: float, cants: dict[str, bool
                                                     f'{b.geo_clear_in:.0f}" face to face.']))
     lay.edge_width = edges.width
     lay.outline = g.slab_outline(vec, edges.width, edges.strips, pt_per_in)
+    return lay
+
+
+def read_upright(vec: g.Vectors, labels: list[Label], pt_per_in: float, cants: dict[str, bool] | None,
+                 widths: dict[str, float] | None) -> Layout:
+    """A plan whose labels are all upright and repeat by beam type (eleven beams named B1, one detail): every span
+    between columns beside a label is a beam. Solid-filled columns, beams up to 24" wide and at any angle."""
+    edges = g.beam_edges(vec, pt_per_in, WIDE_BEAM_IN)
+    if edges is None:
+        return Layout()
+    cols = g.solid_columns(vec, pt_per_in)
+    x1 = max((lb.x for lb in labels), default=0) + 120 * pt_per_in           # the title block's north arrow and logo
+    cols = [c for c in cols if c.cx < x1] or g.columns(vec, pt_per_in, edges.width)
+    lo, hi = (w * pt_per_in for w in WIDE_BEAM_IN)
+    if len(cols) < 4:
+        return Layout(columns=cols, unplaced=labels)
+    strips, slopes = orient(labels, plan_strips(vec, edges.width, cols, pt_per_in), g.sloping_strips(vec, edges.width, lo, hi, 36 * pt_per_in), pt_per_in,
+                            widths)
+    on_slope = {id(lb) for lb, _ in slopes}
+    flat = [lb for lb in labels if id(lb) not in on_slope]
+    doubts = {id(lb): lb.doubt for lb in flat}
+    for lb in flat:                            # `match` leaves doubtful reads out; here the name is sure, the beam is not
+        lb.doubt = None
+    lay = match(flat, strips, cols, pt_per_in)
+    add_cantilevers(lay, strips, cols, flat, pt_per_in)
+    if cants:
+        lay.joined = join_overhangs(lay, cants, strips, cols, pt_per_in)
+    for b in lay.beams:
+        b.clear_in = b.geo_clear_in = clear_span_in(b, strips, cols, pt_per_in)
+        if doubts.get(id(b.label)):
+            b.confidence, b.note = min(b.confidence, DOUBTFUL), ' '.join(filter(None, [b.note, doubts[id(b.label)]]))
+    for lb, (ax, ay, bx, by, w) in slopes:
+        n = math.dist((ax, ay), (bx, by))
+        if any(b.name == lb.name and math.dist(b.p1, (ax, ay)) < 3 and math.dist(b.p2, (bx, by)) < 3 for b in lay.beams):
+            continue
+        lay.beams.append(Beam(lb.name, abs(by - ay) > abs(bx - ax), (ax, ay), (bx, by), round(w / pt_per_in, 1), lb, 0.5,
+                              'At an angle on the plan; the length is that of its edge lines.', lb.b_in, lb.d_in,
+                              clear_in=n / pt_per_in, geo_clear_in=n / pt_per_in))
+    lay.strips, lay.edge_width = strips, edges.width
+    lay.outline = g.slab_outline(vec, edges.width, strips, pt_per_in, also=tuple(w for w in vec.widths() if w > 0),
+                                 margin_in=24)
     return lay
 
 
